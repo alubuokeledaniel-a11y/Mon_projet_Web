@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARCHIVIA — Gestion Électronique des Documents</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --navy:#0B1730;--navy-2:#0d1a37;--blue:#155EEF;--blue-hover:#0f4bd8;--blue-soft:#EEF4FF;
+  --white:#fff;--bg:#F7F9FC;--gray-light:#F5F7FA;--gray-50:#F9FAFB;--gray-dark:#344054;--gray-mid:#667085;
+  --border:#E4E7EC;--green:#12B76A;--green-soft:#ECFDF3;--red:#F04438;--red-soft:#FEF3F2;
+  --amber:#F79009;--amber-soft:#FFFAEB;--purple:#7A5AF8;--purple-soft:#F4F3FF;
+  --text:#101828;--text-muted:#667085;
+  --shadow-xs:0 1px 2px rgba(16,24,40,.05);
+  --shadow-sm:0 1px 3px rgba(16,24,40,.06),0 1px 2px rgba(16,24,40,.04);
+  --shadow-md:0 4px 16px rgba(16,24,40,.07);
+  --shadow-lg:0 12px 32px rgba(16,24,40,.12);
+  --shadow-xl:0 20px 48px rgba(16,24,40,.18);
+  --r-sm:8px;--r-md:10px;--r-lg:14px;--r-xl:18px;
+}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;line-height:1.5}
+.hidden{display:none!important}
+.icon{display:inline-block;vertical-align:middle;flex-shrink:0}
+
+/* ========== ANIMATIONS ========== */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideInRight{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideInLeft{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+@keyframes scaleIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes growBar{from{height:0!important;opacity:0}to{opacity:1}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(21,94,239,.4)}50%{box-shadow:0 0 0 6px rgba(21,94,239,0)}}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle}
+.content>*{animation:slideUp .35s cubic-bezier(.4,0,.2,1) both}
+.content>*:nth-child(1){animation-delay:.02s}
+.content>*:nth-child(2){animation-delay:.06s}
+.content>*:nth-child(3){animation-delay:.10s}
+.content>*:nth-child(4){animation-delay:.14s}
+.content>*:nth-child(5){animation-delay:.18s}
+.stat-card,.folder-card,.service-card{animation:scaleIn .4s cubic-bezier(.4,0,.2,1) both}
+.stat-card:nth-child(1),.folder-card:nth-child(1),.service-card:nth-child(1){animation-delay:.04s}
+.stat-card:nth-child(2),.folder-card:nth-child(2),.service-card:nth-child(2){animation-delay:.08s}
+.stat-card:nth-child(3),.folder-card:nth-child(3),.service-card:nth-child(3){animation-delay:.12s}
+.stat-card:nth-child(4),.folder-card:nth-child(4),.service-card:nth-child(4){animation-delay:.16s}
+.stat-card:nth-child(5),.folder-card:nth-child(5),.service-card:nth-child(5){animation-delay:.20s}
+.stat-card:nth-child(6),.folder-card:nth-child(6),.service-card:nth-child(6){animation-delay:.24s}
+.bar{animation:growBar .7s cubic-bezier(.4,0,.2,1) both}
+
+/* ========== BUTTONS ========== */
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;height:40px;border-radius:var(--r-md);font-size:13px;font-weight:600;cursor:pointer;border:none;font-family:inherit;white-space:nowrap;transition:all .18s cubic-bezier(.4,0,.2,1)}
+.btn svg{transition:transform .2s ease}
+.btn:hover svg.arrow{transform:translateX(2px)}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--blue);color:#fff;box-shadow:0 1px 2px rgba(21,94,239,.2)}
+.btn-primary:hover:not(:disabled){background:var(--blue-hover);transform:translateY(-1px);box-shadow:0 6px 16px rgba(21,94,239,.3)}
+.btn-secondary{background:#fff;color:var(--navy);border:1px solid var(--border);box-shadow:var(--shadow-xs)}
+.btn-secondary:hover:not(:disabled){background:var(--gray-50);border-color:#cbd2dc;transform:translateY(-1px)}
+.btn-danger{background:var(--red-soft);color:var(--red);border:1px solid transparent}
+.btn-danger:hover:not(:disabled){background:#FEE4E2;transform:translateY(-1px)}
+.btn-success{background:var(--green);color:#fff}
+.btn-success:hover:not(:disabled){background:#0EA85D;transform:translateY(-1px);box-shadow:0 6px 16px rgba(18,183,106,.3)}
+.btn-ghost{background:transparent;color:var(--gray-dark);padding:0 10px;height:34px}
+.btn-ghost:hover:not(:disabled){background:var(--gray-light);color:var(--text)}
+.btn-sm{height:34px;padding:0 12px;font-size:12px}
+.btn-block{width:100%}
+.btn-loading{pointer-events:none;position:relative;color:transparent!important}
+.btn-loading::after{content:'';position:absolute;width:16px;height:16px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite;color:#fff;top:50%;left:50%;margin:-8px 0 0 -8px}
+.icon-btn{width:32px;height:32px;border:none;background:transparent;border-radius:var(--r-sm);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:var(--text-muted);transition:all .15s ease;flex-shrink:0}
+.icon-btn:hover{background:var(--gray-light);color:var(--gray-dark)}
+.icon-btn:active{transform:scale(.92)}
+.icon-btn.danger:hover{background:var(--red-soft);color:var(--red)}
+.icon-btn.primary:hover{background:var(--blue-soft);color:var(--blue)}
+
+/* ========== AUTH ========== */
+.auth-screen{display:flex;min-height:100vh;background:#fff}
+.auth-left{flex:1;background:linear-gradient(140deg,#0B1730 0%,#132a5c 55%,#155EEF 200%);color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden;min-width:0}
+.auth-left::before{content:'';position:absolute;width:600px;height:600px;background:radial-gradient(circle,rgba(21,94,239,.4),transparent 70%);top:-200px;right:-200px;border-radius:50%;pointer-events:none;animation:pulse 9s ease-in-out infinite}
+.auth-brand{position:relative;z-index:2;max-width:440px}
+.auth-logo{width:52px;height:52px;border-radius:12px;background:linear-gradient(135deg,#155EEF,#4f80ff);display:flex;align-items:center;justify-content:center;margin-bottom:22px;box-shadow:0 10px 28px rgba(21,94,239,.45);overflow:hidden;font-weight:800;font-size:22px}
+.auth-brand h1{font-size:36px;font-weight:800;letter-spacing:-1.2px;margin-bottom:8px}
+.auth-brand p{font-size:15px;color:rgba(255,255,255,.72);margin-bottom:40px}
+.auth-illustration{position:relative;z-index:2;margin-top:12px}
+.auth-illustration svg{max-width:100%;height:auto;filter:drop-shadow(0 20px 40px rgba(0,0,0,.3))}
+.auth-right{flex:1;display:flex;align-items:center;justify-content:center;padding:40px;background:#fff;min-width:0}
+.auth-form{width:100%;max-width:400px;animation:scaleIn .5s ease-out}
+.auth-form h2{font-size:26px;margin-bottom:6px;font-weight:700;letter-spacing:-.5px}
+.auth-form .subtitle{color:var(--text-muted);margin-bottom:26px;font-size:14px}
+
+/* ========== FORMS ========== */
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:13px;font-weight:600;margin-bottom:7px;color:var(--gray-dark)}
+.form-label .req{color:var(--red);margin-left:2px}
+.form-input,.form-select,.form-textarea{width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:var(--r-md);font-size:13.5px;transition:all .15s ease;font-family:inherit;background:#fff;color:var(--text);box-shadow:var(--shadow-xs)}
+.form-input:hover,.form-select:hover,.form-textarea:hover{border-color:#cbd2dc}
+.form-input:focus,.form-select:focus,.form-textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(21,94,239,.1)}
+.form-textarea{resize:vertical;min-height:80px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-hint{font-size:12px;color:var(--text-muted);margin-top:6px}
+.password-wrap{position:relative}
+.password-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-muted);padding:6px;display:flex;border-radius:6px}
+.password-toggle:hover{background:var(--gray-light);color:var(--blue)}
+.checkbox-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;font-size:13px}
+.checkbox-row label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.checkbox-row input[type="checkbox"]{width:16px;height:16px;accent-color:var(--blue);cursor:pointer}
+.checkbox-row a{color:var(--blue);text-decoration:none;font-weight:600}
+.checkbox-row a:hover{text-decoration:underline}
+
+/* ========== APP LAYOUT ========== */
+.app-screen{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.sidebar{background:linear-gradient(180deg,#0B1730 0%,#0a1428 100%);color:#fff;padding:18px 12px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;border-right:1px solid rgba(255,255,255,.04)}
+.sidebar::-webkit-scrollbar{width:4px}
+.sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:4px}
+.sidebar-brand{display:flex;gap:10px;align-items:center;padding:8px 10px 18px;border-bottom:1px solid rgba(255,255,255,.06);margin-bottom:14px}
+.sidebar-logo{width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,#155EEF,#4f80ff);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 12px rgba(21,94,239,.4);overflow:hidden;font-weight:800;font-size:16px}
+.sidebar-logo img{width:100%;height:100%;object-fit:cover}
+.sidebar-title{font-weight:700;font-size:14px;letter-spacing:.3px}
+.sidebar-sub{font-size:10px;color:rgba(255,255,255,.4);margin-top:1px}
+.sidebar-nav{display:flex;flex-direction:column;gap:1px;flex:1}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:8px;color:rgba(255,255,255,.55);cursor:pointer;font-size:12.5px;font-weight:500;border:none;background:none;text-align:left;width:100%;font-family:inherit;transition:all .18s ease}
+.nav-item:hover{background:rgba(255,255,255,.05);color:rgba(255,255,255,.85)}
+.nav-item.active{background:var(--blue);color:#fff;box-shadow:0 4px 12px rgba(21,94,239,.35)}
+.nav-badge{margin-left:auto;background:rgba(255,255,255,.15);padding:1px 6px;border-radius:10px;font-size:10px;font-weight:700;min-width:18px;text-align:center}
+.nav-item.active .nav-badge{background:rgba(255,255,255,.25)}
+.sidebar-footer{padding-top:12px;border-top:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:8px}
+.sidebar-help{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:10px 12px;cursor:pointer;transition:all .18s ease}
+.sidebar-help:hover{background:rgba(255,255,255,.08)}
+.sidebar-help-title{font-size:11px;font-weight:600;color:rgba(255,255,255,.9);display:flex;align-items:center;gap:6px}
+.sidebar-user{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.05);cursor:pointer;transition:all .18s ease}
+.sidebar-user:hover{background:rgba(255,255,255,.08)}
+.user-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#155EEF,#4f80ff);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0;box-shadow:0 2px 6px rgba(21,94,239,.3);color:#fff}
+.user-info{flex:1;min-width:0}
+.user-name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-role{font-size:10px;color:rgba(255,255,255,.4);margin-top:1px}
+
+/* ========== HEADER ========== */
+.app-main{display:flex;flex-direction:column;min-width:0;background:var(--bg)}
+.header{height:64px;background:#fff;border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;gap:16px}
+.header-left{flex-shrink:0;display:flex;flex-direction:column;gap:1px;min-width:0}
+.header-title{font-size:15px;font-weight:700;color:var(--text);letter-spacing:-.2px}
+.header-breadcrumb{font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:5px}
+.header-breadcrumb svg{opacity:.4}
+.header-center{flex:1;display:flex;justify-content:center;min-width:0}
+.header-search{display:flex;align-items:center;gap:9px;background:var(--gray-light);padding:9px 14px;border-radius:9px;width:100%;max-width:400px;border:1px solid transparent;transition:all .2s ease}
+.header-search:focus-within{background:#fff;border-color:var(--blue);box-shadow:0 0 0 3px rgba(21,94,239,.08)}
+.header-search input{background:none;border:none;outline:none;font-size:13px;width:100%;font-family:inherit;color:var(--text)}
+.header-search input::placeholder{color:var(--text-muted)}
+.header-search svg{color:var(--text-muted);flex-shrink:0}
+.header-right{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.header-btn{width:36px;height:36px;border-radius:8px;border:1px solid transparent;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--gray-dark);position:relative;transition:all .15s ease}
+.header-btn:hover{background:var(--gray-light);border-color:var(--border)}
+.header-btn .badge{position:absolute;top:5px;right:5px;background:var(--red);color:#fff;font-size:8px;min-width:14px;height:14px;padding:0 3px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:700;border:2px solid #fff}
+.header-user{display:flex;gap:8px;align-items:center;padding:4px 8px 4px 4px;border-radius:8px;cursor:pointer;border:1px solid transparent;background:transparent;font-family:inherit;transition:all .15s ease;margin-left:4px}
+.header-user:hover{background:var(--gray-light);border-color:var(--border)}
+.header-user .user-avatar{width:28px;height:28px;font-size:10px}
+.header-user .user-info{text-align:left}
+.header-user .user-name{color:var(--text);font-size:12px}
+.header-user .user-role{color:var(--text-muted);font-size:10px}
+.content{padding:24px;flex:1;overflow-x:hidden}
+
+/* ========== PAGE HEADER ========== */
+.page-header{margin-bottom:20px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.page-title{font-size:22px;font-weight:700;margin-bottom:4px;letter-spacing:-.3px}
+.page-subtitle{color:var(--text-muted);font-size:13px}
+.page-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ========== WELCOME ========== */
+.welcome-hero{background:linear-gradient(120deg,#155EEF 0%,#0B1730 100%);color:#fff;border-radius:14px;padding:28px 32px;margin-bottom:20px;position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:140px}
+.welcome-hero::before{content:'';position:absolute;width:400px;height:400px;background:radial-gradient(circle,rgba(255,255,255,.15),transparent 70%);top:-150px;right:-100px;border-radius:50%;pointer-events:none}
+.welcome-hero-text{position:relative;z-index:2;max-width:55%}
+.welcome-hero h2{font-size:22px;margin-bottom:6px;font-weight:700;letter-spacing:-.3px}
+.welcome-hero p{font-size:13px;opacity:.85;line-height:1.5}
+.welcome-hero-illustration{position:relative;z-index:2;flex-shrink:0;width:220px;height:120px}
+.welcome-hero-illustration svg{width:100%;height:100%;filter:drop-shadow(0 12px 24px rgba(0,0,0,.25))}
+
+/* ========== STATS ========== */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.stat-card{background:#fff;border-radius:12px;padding:16px;border:1px solid var(--border);box-shadow:var(--shadow-xs);transition:all .22s cubic-bezier(.4,0,.2,1);position:relative;overflow:hidden}
+.stat-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);border-color:#d5dbe5}
+.stat-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.stat-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .2s ease}
+.stat-card:hover .stat-icon{transform:scale(1.08)}
+.stat-icon.blue{background:var(--blue-soft);color:var(--blue)}
+.stat-icon.green{background:var(--green-soft);color:var(--green)}
+.stat-icon.amber{background:var(--amber-soft);color:var(--amber)}
+.stat-icon.red{background:var(--red-soft);color:var(--red)}
+.stat-icon.purple{background:var(--purple-soft);color:var(--purple)}
+.stat-value{font-size:24px;font-weight:700;letter-spacing:-.6px;line-height:1.1;margin-bottom:2px}
+.stat-label{font-size:12px;color:var(--text-muted);font-weight:500}
+.stat-trend{font-size:11px;color:var(--green);margin-top:4px;display:flex;align-items:center;gap:3px;font-weight:600}
+
+/* ========== CARDS ========== */
+.card{background:#fff;border-radius:12px;border:1px solid var(--border);box-shadow:var(--shadow-xs);margin-bottom:16px;overflow:hidden;transition:box-shadow .2s ease}
+.card:hover{box-shadow:var(--shadow-sm)}
+.card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card-title{font-size:14px;font-weight:600;letter-spacing:-.1px}
+.card-body{padding:20px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+
+/* ========== CHARTS ========== */
+.bar-chart{display:flex;align-items:flex-end;gap:10px;height:170px;padding:8px 0 0}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bar{width:100%;max-width:36px;background:linear-gradient(180deg,#155EEF 0%,#4f80ff 100%);border-radius:6px 6px 0 0;min-height:6px;transition:filter .2s ease;cursor:pointer}
+.bar:hover{filter:brightness(1.15)}
+.bar-label{font-size:10px;color:var(--text-muted);font-weight:500}
+.bar-value{font-size:10px;font-weight:700;color:var(--gray-dark)}
+.cat-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.cat-name{width:110px;font-size:12px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.cat-bar-wrap{flex:1;background:var(--gray-light);border-radius:6px;height:8px;overflow:hidden}
+.cat-bar{height:100%;border-radius:6px;background:linear-gradient(90deg,#155EEF,#4f80ff);transition:width .8s cubic-bezier(.4,0,.2,1)}
+.cat-count{font-size:11px;font-weight:700;min-width:26px;text-align:right;color:var(--gray-dark)}
+.donut-wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.donut{width:130px;height:130px;border-radius:50%;position:relative;flex-shrink:0;animation:scaleIn .6s ease-out}
+.donut-hole{position:absolute;inset:22px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.donut-total{font-size:20px;font-weight:800;letter-spacing:-.5px;color:var(--text)}
+.donut-label{font-size:9px;color:var(--text-muted);font-weight:500;text-transform:uppercase;letter-spacing:.4px}
+.donut-legend{flex:1;min-width:140px}
+.donut-legend-item{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;font-weight:500}
+.donut-legend-dot{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+.donut-legend-item span:last-child{margin-left:auto;font-weight:700;color:var(--gray-dark)}
+
+/* ========== TABLE ========== */
+.table-wrap{overflow-x:auto}
+.table{width:100%;border-collapse:collapse;font-size:12.5px}
+.table th{text-align:left;padding:11px 16px;background:var(--gray-50);color:var(--text-muted);font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);white-space:nowrap}
+.table td{padding:13px 16px;border-bottom:1px solid var(--border);vertical-align:middle}
+.table tr:last-child td{border-bottom:none}
+.table tbody tr{transition:background .15s ease}
+.table tbody tr:hover{background:#FAFBFD}
+.badge-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:16px;font-size:10.5px;font-weight:600;white-space:nowrap}
+.badge-pill.blue{background:var(--blue-soft);color:var(--blue)}
+.badge-pill.green{background:var(--green-soft);color:var(--green)}
+.badge-pill.amber{background:var(--amber-soft);color:var(--amber)}
+.badge-pill.red{background:var(--red-soft);color:var(--red)}
+.badge-pill.gray{background:var(--gray-light);color:var(--gray-mid)}
+.badge-pill.purple{background:var(--purple-soft);color:var(--purple)}
+.actions-cell{display:flex;gap:2px;justify-content:flex-end}
+.file-icon-cell{display:flex;align-items:center;gap:10px}
+.file-icon{width:32px;height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:800;font-size:9px;color:#fff}
+.file-icon.pdf{background:#F04438}
+.file-icon.docx{background:#155EEF}
+.file-icon.xlsx{background:#12B76A}
+.file-icon.pptx{background:#F79009}
+.file-icon.img{background:#7A5AF8}
+.file-icon.default{background:#667085}
+.user-cell{display:flex;align-items:center;gap:10px}
+.user-cell .user-avatar{width:32px;height:32px;font-size:10px}
+
+/* ========== EMPTY ========== */
+.empty{text-align:center;padding:50px 20px;color:var(--text-muted);animation:fadeIn .4s ease-out}
+.empty-icon{width:64px;height:64px;margin:0 auto 16px;background:var(--gray-light);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--text-muted)}
+.empty h3{font-size:15px;color:var(--text);margin-bottom:6px;font-weight:600}
+.empty p{font-size:13px;margin-bottom:20px;max-width:400px;margin-left:auto;margin-right:auto;line-height:1.6}
+
+/* ========== MODAL ========== */
+.modal-overlay{position:fixed;inset:0;background:rgba(11,23,48,.55);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;animation:fadeIn .2s ease;backdrop-filter:blur(4px)}
+.modal{background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-xl);animation:scaleIn .25s cubic-bezier(.4,0,.2,1)}
+.modal.lg{max-width:920px}
+.modal-header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;z-index:1}
+.modal-title{font-size:16px;font-weight:700;letter-spacing:-.2px}
+.modal-body{padding:24px}
+.modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;position:sticky;bottom:0;background:#fff;flex-wrap:wrap}
+
+/* ========== TOAST ========== */
+.toast-root{position:fixed;bottom:20px;right:20px;z-index:200;display:flex;flex-direction:column;gap:8px;max-width:calc(100vw - 40px)}
+.toast{background:#fff;border-radius:10px;padding:12px 16px;box-shadow:var(--shadow-lg);display:flex;align-items:flex-start;gap:10px;font-size:13px;min-width:280px;border-left:3px solid var(--blue);animation:slideInRight .3s cubic-bezier(.4,0,.2,1);color:var(--text)}
+.toast .toast-icon{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--blue-soft);color:var(--blue)}
+.toast.success{border-left-color:var(--green)}
+.toast.success .toast-icon{background:var(--green-soft);color:var(--green)}
+.toast.error{border-left-color:var(--red)}
+.toast.error .toast-icon{background:var(--red-soft);color:var(--red)}
+.toast.warning{border-left-color:var(--amber)}
+.toast.warning .toast-icon{background:var(--amber-soft);color:var(--amber)}
+.toast-content{flex:1;padding-top:2px}
+.toast-title{font-weight:600;margin-bottom:1px;font-size:12.5px}
+.toast-message{color:var(--text-muted);font-size:11.5px;line-height:1.4}
+
+/* ========== FOLDER CARDS ========== */
+.folders-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.folder-card{background:#fff;border-radius:12px;border:1px solid var(--border);padding:18px;cursor:pointer;transition:all .22s cubic-bezier(.4,0,.2,1);position:relative}
+.folder-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);border-color:#d5dbe5}
+.folder-card-icon{width:48px;height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;transition:transform .2s ease}
+.folder-card:hover .folder-card-icon{transform:scale(1.08)}
+.folder-card-icon.blue{background:var(--blue-soft);color:var(--blue)}
+.folder-card-icon.amber{background:var(--amber-soft);color:var(--amber)}
+.folder-card-icon.green{background:var(--green-soft);color:var(--green)}
+.folder-card-icon.purple{background:var(--purple-soft);color:var(--purple)}
+.folder-card-icon.red{background:var(--red-soft);color:var(--red)}
+.folder-card-name{font-size:13.5px;font-weight:600;margin-bottom:4px;letter-spacing:-.1px}
+.folder-card-count{font-size:11.5px;color:var(--text-muted)}
+.folder-card-menu{position:absolute;top:14px;right:14px;width:26px;height:26px;border-radius:6px;background:transparent;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-muted);opacity:0;transition:all .15s ease}
+.folder-card:hover .folder-card-menu{opacity:1}
+.folder-card-menu:hover{background:var(--gray-light);color:var(--gray-dark)}
+
+/* ========== SERVICE CARDS ========== */
+.services-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.service-card{background:#fff;border-radius:12px;border:1px solid var(--border);padding:20px;transition:all .22s cubic-bezier(.4,0,.2,1);position:relative}
+.service-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);border-color:#d5dbe5}
+.service-card-icon{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;transition:transform .2s ease}
+.service-card:hover .service-card-icon{transform:scale(1.06)}
+.service-card-name{font-size:13.5px;font-weight:600;margin-bottom:10px;letter-spacing:-.1px}
+.service-card-stats{display:flex;flex-direction:column;gap:5px}
+.service-stat{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-muted)}
+.service-stat strong{color:var(--gray-dark);font-weight:700}
+.service-card-menu{position:absolute;top:14px;right:14px;width:26px;height:26px;border-radius:6px;background:transparent;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-muted);opacity:0;transition:all .15s ease}
+.service-card:hover .service-card-menu{opacity:1}
+.service-card-menu:hover{background:var(--gray-light);color:var(--gray-dark)}
+
+/* ========== SETTINGS TABS ========== */
+.settings-layout{display:grid;grid-template-columns:220px 1fr;gap:20px;align-items:start}
+.settings-tabs{background:#fff;border-radius:12px;border:1px solid var(--border);padding:8px;box-shadow:var(--shadow-xs);position:sticky;top:80px}
+.settings-tab{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:12.5px;font-weight:500;color:var(--text-muted);border:none;background:none;width:100%;text-align:left;font-family:inherit;transition:all .15s ease;margin-bottom:2px}
+.settings-tab:hover{background:var(--gray-light);color:var(--text)}
+.settings-tab.active{background:var(--blue-soft);color:var(--blue);font-weight:600}
+.settings-panel{background:#fff;border-radius:12px;border:1px solid var(--border);padding:24px;box-shadow:var(--shadow-xs)}
+.settings-section{margin-bottom:24px}
+.settings-section:last-child{margin-bottom:0}
+.settings-section-title{font-size:14px;font-weight:700;margin-bottom:4px;letter-spacing:-.1px}
+.settings-section-desc{font-size:12.5px;color:var(--text-muted);margin-bottom:16px;line-height:1.5}
+
+/* ========== LOGO UPLOAD ========== */
+.logo-upload{display:flex;gap:16px;align-items:center;padding:16px;background:var(--gray-50);border:2px dashed var(--border);border-radius:10px;transition:all .2s ease}
+.logo-upload:hover{border-color:var(--blue);background:rgba(21,94,239,.02)}
+.logo-preview{width:64px;height:64px;border-radius:10px;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;overflow:hidden;flex-shrink:0}
+.logo-preview img{width:100%;height:100%;object-fit:cover}
+
+/* ========== PREVIEW SPLIT ========== */
+.preview-layout{display:grid;grid-template-columns:1fr 320px;gap:0;min-height:500px}
+.preview-main{background:var(--gray-50);padding:24px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-right:1px solid var(--border)}
+.preview-main img{max-width:100%;max-height:520px;border-radius:8px;box-shadow:var(--shadow-md)}
+.preview-main iframe{width:100%;height:520px;border:none;border-radius:8px;background:#fff}
+.preview-sidebar{padding:24px;overflow-y:auto;max-height:70vh}
+.preview-sidebar h4{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);font-weight:700;margin-bottom:14px}
+.preview-field{margin-bottom:16px}
+.preview-field-label{font-size:11px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px}
+.preview-field-value{font-size:13px;font-weight:500;color:var(--text)}
+
+/* ========== DROPZONE ========== */
+.dropzone{border:2px dashed var(--border);border-radius:12px;padding:36px 20px;text-align:center;cursor:pointer;transition:all .22s ease;background:var(--gray-50)}
+.dropzone:hover,.dropzone.dragover{border-color:var(--blue);background:rgba(21,94,239,.03);transform:scale(1.005)}
+.dropzone svg{color:var(--blue);margin-bottom:10px}
+.dropzone p{font-size:14px;font-weight:600;margin-bottom:4px}
+.dropzone span{font-size:12px;color:var(--text-muted)}
+.dropzone.has-file{border-style:solid;border-color:var(--green);background:var(--green-soft)}
+
+/* ========== PROGRESS / ALERTS ========== */
+.progress{height:6px;background:var(--gray-light);border-radius:6px;overflow:hidden}
+.progress-bar{height:100%;background:linear-gradient(90deg,#155EEF,#4f80ff);transition:width .5s ease;border-radius:6px}
+.progress-bar.green{background:linear-gradient(90deg,#12B76A,#3ecf8e)}
+.progress-bar.amber{background:linear-gradient(90deg,#F79009,#fbbf24)}
+.progress-bar.red{background:linear-gradient(90deg,#F04438,#f87171)}
+.alert{display:flex;gap:10px;padding:12px 14px;background:var(--amber-soft);border-left:3px solid var(--amber);border-radius:9px;margin-bottom:10px;font-size:12.5px;animation:slideUp .3s ease-out}
+.alert .alert-icon{width:26px;height:26px;border-radius:6px;background:rgba(247,144,9,.15);color:var(--amber);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.alert strong{display:block;margin-bottom:2px;color:var(--text);font-size:12.5px;font-weight:600}
+.alert span{color:var(--text-muted);font-size:11.5px;line-height:1.5}
+.alert.error{background:var(--red-soft);border-left-color:var(--red)}
+.alert.error .alert-icon{background:rgba(240,68,56,.15);color:var(--red)}
+.alert.success{background:var(--green-soft);border-left-color:var(--green)}
+.alert.success .alert-icon{background:rgba(18,183,106,.15);color:var(--green)}
+.alert.info{background:var(--blue-soft);border-left-color:var(--blue)}
+.alert.info .alert-icon{background:rgba(21,94,239,.15);color:var(--blue)}
+
+/* ========== FILTERS ========== */
+.filters{display:flex;gap:8px;flex-wrap:wrap;padding:14px 20px;background:#fff;border-bottom:1px solid var(--border);align-items:center}
+.filters select,.filters input{padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:12.5px;font-family:inherit;background:#fff;color:var(--text);transition:all .15s ease}
+.filters select:hover,.filters input:hover{border-color:#cbd2dc}
+.filters select:focus,.filters input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(21,94,239,.08)}
+
+/* ========== RESPONSIVE ========== */
+@media(max-width:1024px){
+  .app-screen{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .auth-left{display:none}
+  .header-search{max-width:200px}
+  .grid-2{grid-template-columns:1fr}
+  .header-left{display:none}
+  .settings-layout{grid-template-columns:1fr}
+  .settings-tabs{position:static;display:flex;flex-wrap:wrap;gap:4px}
+  .settings-tab{margin-bottom:0;flex:0 0 auto}
+  .preview-layout{grid-template-columns:1fr}
+  .preview-main{border-right:none;border-bottom:1px solid var(--border)}
+  .preview-sidebar{max-height:none}
+}
+@media(max-width:640px){
+  .content{padding:14px}
+  .header{padding:0 14px;height:auto;min-height:60px;flex-wrap:wrap;gap:8px}
+  .header-center{order:3;width:100%;flex-basis:100%}
+  .form-row{grid-template-columns:1fr}
+  .stat-grid{grid-template-columns:1fr 1fr}
+  .stat-value{font-size:20px}
+  .page-title{font-size:19px}
+  .modal-body{padding:18px}
+  .header-user .user-info{display:none}
+  .welcome-hero{flex-direction:column;text-align:center;padding:24px}
+  .welcome-hero-text{max-width:100%}
+  .welcome-hero-illustration{width:180px}
+  .folders-grid,.services-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:420px){
+  .folders-grid,.services-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ========== AUTH ========== -->
+<div id="auth-screen" class="auth-screen">
+  <div class="auth-left">
+    <div class="auth-brand">
+      <div class="auth-logo">A</div>
+      <h1>ARCHIVIA</h1>
+      <p>L'intelligence au service de vos archives.</p>
+      <div class="auth-illustration">
+        <svg viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="folderBack" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#2d6be8"/><stop offset="1" stop-color="#1a4fc4"/>
+            </linearGradient>
+            <linearGradient id="folderMid" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#4a8aff"/><stop offset="1" stop-color="#2563eb"/>
+            </linearGradient>
+            <linearGradient id="folderFront" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#7aa8ff"/><stop offset="1" stop-color="#3b82f6"/>
+            </linearGradient>
+            <linearGradient id="shieldGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#4a8aff"/><stop offset="1" stop-color="#2563eb"/>
+            </linearGradient>
+          </defs>
+          <path d="M60 90 Q60 70 80 70 L150 70 L170 85 L290 85 Q310 85 310 105 L310 200 Q310 220 290 220 L80 220 Q60 220 60 200 Z" fill="url(#folderBack)" opacity="0.85"/>
+          <path d="M90 110 Q90 95 105 95 L165 95 L180 108 L300 108 Q315 108 315 123 L315 200 Q315 215 300 215 L105 215 Q90 215 90 200 Z" fill="url(#folderMid)" opacity="0.9"/>
+          <path d="M120 130 Q120 118 132 118 L185 118 L198 130 L310 130 Q322 130 322 142 L322 205 Q322 217 310 217 L132 217 Q120 217 120 205 Z" fill="url(#folderFront)"/>
+          <circle cx="220" cy="168" r="32" fill="url(#shieldGrad)" opacity="0.4"/>
+          <path d="M220 145 L245 152 L245 178 Q245 195 220 200 Q195 195 195 178 L195 152 Z" fill="white" opacity="0.95"/>
+          <rect x="212" y="170" width="16" height="12" rx="2" fill="#2563eb"/>
+          <path d="M215 170 L215 165 Q215 160 220 160 Q225 160 225 165 L225 170" stroke="#2563eb" stroke-width="2" fill="none"/>
+          <circle cx="220" cy="176" r="1.5" fill="white"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <div class="auth-right"><div id="auth-form" class="auth-form"></div></div>
+</div>
+
+<!-- ========== APP ========== -->
+<div id="app-screen" class="app-screen hidden">
+  <aside class="sidebar">
+    <div class="sidebar-brand" id="sidebar-brand"></div>
+    <nav class="sidebar-nav" id="sidebar-nav"></nav>
+    <div class="sidebar-footer" id="sidebar-footer"></div>
+  </aside>
+  <div class="app-main">
+    <header class="header">
+      <div class="header-left">
+        <div class="header-title" id="header-title">Tableau de bord</div>
+        <div class="header-breadcrumb" id="header-breadcrumb"></div>
+      </div>
+      <div class="header-center">
+        <div class="header-search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="global-search" placeholder="Rechercher un document..." autocomplete="off">
+        </div>
+      </div>
+      <div class="header-right" id="header-right"></div>
+    </header>
+    <main class="content" id="app-content"></main>
+  </div>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast-root" class="toast-root"></div>
+
+<script>
+'use strict';
+const APP_KEY='archivia_db_v6';
+const SESSION_KEY='archivia_session_v6';
+const IDB_NAME='archivia_files_v6';
+const IDB_STORE='files';
+const ALL_FORMATS=['pdf','doc','docx','xls','xlsx','ppt','pptx','txt','csv','rtf','odt','ods','odp','png','jpg','jpeg','gif','bmp','webp','svg','tiff','tif','ico','zip','rar','7z','tar','gz','mp3','mp4','avi','mov','wav','json','xml','html','htm'];
+
+const ICONS={
+  dashboard:'<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>',
+  documents:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
+  folder:'<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+  tag:'<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>',
+  service:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+  archive:'<polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/>',
+  trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  activity:'<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
+  reports:'<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  search:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+  bell:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+  help:'<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+  plus:'<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+  upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+  eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+  edit:'<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
+  logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+  x:'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+  check:'<polyline points="20 6 9 17 4 12"/>',
+  alert:'<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+  info:'<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+  chevronDown:'<polyline points="6 9 12 15 18 9"/>',
+  chevronRight:'<polyline points="9 18 15 12 9 6"/>',
+  save:'<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>',
+  restore:'<path d="M3 2v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L3 8"/>',
+  sparkles:'<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/>',
+  harddrive:'<line x1="22" y1="12" x2="2" y2="12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" y1="16" x2="6.01" y2="16"/><line x1="10" y1="16" x2="10.01" y2="16"/>',
+  printer:'<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+  image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
+  building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/>',
+  user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  mail:'<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>',
+  mapPin:'<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+  arrowRight:'<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
+  arrowUp:'<line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>',
+  lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  bell2:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+  palette:'<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
+  database:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
+  fileText:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/>',
+};
+function icon(n,s=20){return `<svg class="icon" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||''}</svg>`}
+
+let state={view:'dashboard',user:null,org:null,data:null,authMode:'login',filters:{docs:{}},globalSearch:'',settingsTab:'general'};
+
+function uuid(){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&0x3|0x8)).toString(16)})}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmtDate(iso){return iso?new Date(iso).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'}):'—'}
+function fmtDateTime(iso){return iso?new Date(iso).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—'}
+function fmtBytes(b){if(!b)return '0 o';const k=1024,s=['o','Ko','Mo','Go','To','Po','Eo'];const i=Math.min(s.length-1,Math.floor(Math.log(b)/Math.log(k)));return parseFloat((b/Math.pow(k,i)).toFixed(2))+' '+s[i]}
+function timeAgo(iso){const d=(Date.now()-new Date(iso).getTime())/1000;if(d<60)return "à l'instant";if(d<3600)return `il y a ${Math.floor(d/60)} min`;if(d<86400)return `il y a ${Math.floor(d/3600)} h`;if(d<604800)return `il y a ${Math.floor(d/86400)} j`;return fmtDate(iso)}
+async function hashPassword(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
+function toast(msg,type='info',title=''){
+  const root=document.getElementById('toast-root');
+  const el=document.createElement('div');
+  el.className=`toast ${type}`;
+  const iconName=type==='success'?'check':type==='error'?'alert':type==='warning'?'alert':'info';
+  const titles={success:'Succès',error:'Erreur',warning:'Attention',info:'Information'};
+  const t=title||titles[type]||'';
+  el.innerHTML=`<div class="toast-icon">${icon(iconName,14)}</div><div class="toast-content"><div class="toast-title">${escapeHtml(t)}</div><div class="toast-message">${escapeHtml(msg)}</div></div>`;
+  root.appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';el.style.transform='translateX(30px)';el.style.transition='all .3s';setTimeout(()=>el.remove(),300)},3800);
+}
+
+const FileDB={
+  db:null,
+  async init(){return new Promise((res,rej)=>{const r=indexedDB.open(IDB_NAME,1);r.onupgradeneeded=e=>{const db=e.target.result;if(!db.objectStoreNames.contains(IDB_STORE))db.createObjectStore(IDB_STORE)};r.onsuccess=e=>{this.db=e.target.result;res()};r.onerror=e=>rej(e)})},
+  async put(id,blob){return new Promise((res,rej)=>{const tx=this.db.transaction(IDB_STORE,'readwrite');tx.objectStore(IDB_STORE).put(blob,id);tx.oncomplete=()=>res();tx.onerror=e=>rej(e)})},
+  async get(id){return new Promise((res,rej)=>{const tx=this.db.transaction(IDB_STORE,'readonly');const r=tx.objectStore(IDB_STORE).get(id);r.onsuccess=()=>res(r.result);r.onerror=e=>rej(e)})},
+  async delete(id){return new Promise((res,rej)=>{const tx=this.db.transaction(IDB_STORE,'readwrite');tx.objectStore(IDB_STORE).delete(id);tx.oncomplete=()=>res();tx.onerror=e=>rej(e)})},
+  async usage(){if(navigator.storage&&navigator.storage.estimate){try{const e=await navigator.storage.estimate();return{usage:e.usage||0,quota:e.quota||0}}catch{}}return{usage:0,quota:0}}
+};
+
+function loadDB(){try{const r=localStorage.getItem(APP_KEY);return r?JSON.parse(r):null}catch{return null}}
+function saveDB(){try{localStorage.setItem(APP_KEY,JSON.stringify(state.data))}catch(e){console.error(e);toast('Erreur de stockage local.','error')}}
+
+function seedDB(){
+  const db={organizations:[],users:[],documents:[],folders:[],categories:[],departments:[],activities:[],notifications:[],deleted:[],settings:{retentionDays:30,maxFileSizeMB:200,allowedTypes:[...ALL_FORMATS],aiEnabled:false}};
+  state.data=db;saveDB();return db;
+}
+
+async function doRegister(e){
+  e.preventDefault();const f=e.target;
+  const p={fullName:f.fullName.value.trim(),email:f.email.value.trim().toLowerCase(),phone:f.phone.value.trim(),organization:f.organization.value.trim(),password:f.password.value,confirm:f.confirm.value};
+  if(!p.fullName||!p.email||!p.organization)return toast('Champs requis manquants.','error');
+  if(p.password.length<6)return toast('Mot de passe : 6 caractères minimum.','error');
+  if(p.password!==p.confirm)return toast('Les mots de passe ne correspondent pas.','error');
+  if(state.data.users.some(u=>u.email===p.email))return toast('Cet email est déjà utilisé.','error');
+  const orgId=uuid(),userId=uuid(),now=new Date().toISOString();
+  state.data.organizations.push({id:orgId,name:p.organization,email:p.email,phone:p.phone,address:'',logo:'',mainService:'',agentName:p.fullName,agentRole:'Administrateur',createdAt:now});
+  state.data.users.push({id:userId,orgId,fullName:p.fullName,email:p.email,password:await hashPassword(p.password),phone:p.phone,role:'admin',departmentId:null,active:true,createdAt:now});
+  saveDB();toast('Compte créé avec succès !','success');
+  await doLogin({preventDefault:()=>{},target:{email:{value:p.email},password:{value:p.password}}});
+}
+async function doLogin(e){
+  e.preventDefault();const f=e.target;
+  const email=(f.email.value||'').trim().toLowerCase();const password=f.password.value||'';
+  const user=state.data.users.find(u=>u.email===email);
+  if(!user)return toast('Email ou mot de passe incorrect.','error');
+  if(!user.active)return toast('Compte désactivé.','error');
+  if(user.password!==await hashPassword(password))return toast('Email ou mot de passe incorrect.','error');
+  const org=state.data.organizations.find(o=>o.id===user.orgId);
+  if(!org)return toast('Organisation introuvable.','error');
+  state.user=user;state.org=org;state.view='dashboard';state.settingsTab='general';
+  localStorage.setItem(SESSION_KEY,JSON.stringify({userId:user.id}));
+  logActivity('login','Connexion à la plateforme',user.id);render();
+  toast(`Bienvenue ${user.fullName}`,'success');
+}
+function logout(){if(state.user)logActivity('logout','Déconnexion',state.user.id);state.user=null;state.org=null;localStorage.removeItem(SESSION_KEY);render()}
+function restoreSession(){try{const r=localStorage.getItem(SESSION_KEY);if(!r)return false;const{userId}=JSON.parse(r);const user=state.data.users.find(u=>u.id===userId&&u.active);if(!user)return false;state.user=user;state.org=state.data.organizations.find(o=>o.id===user.orgId);return !!state.org}catch{return false}}
+function logActivity(action,description,userId,docId=null){if(!state.data)return;state.data.activities.unshift({id:uuid(),orgId:state.org?state.org.id:null,userId:userId||(state.user&&state.user.id),action,description,documentId:docId,at:new Date().toISOString()});if(state.data.activities.length>500)state.data.activities.length=500;saveDB()}
+
+function currentOrgId(){return state.org?state.org.id:null}
+function orgDocs(){return state.data.documents.filter(d=>d.orgId===currentOrgId())}
+function orgFolders(){return state.data.folders.filter(f=>f.orgId===currentOrgId())}
+function orgCategories(){return state.data.categories.filter(c=>c.orgId===currentOrgId())}
+function orgDepartments(){return state.data.departments.filter(d=>d.orgId===currentOrgId())}
+function orgUsers(){return state.data.users.filter(u=>u.orgId===currentOrgId())}
+function orgActivities(){return state.data.activities.filter(a=>a.orgId===currentOrgId())}
+function orgDeleted(){return state.data.deleted.filter(d=>d.orgId===currentOrgId())}
+function totalStorageUsed(){return orgDocs().reduce((s,d)=>s+(d.size||0),0)}
+
+function render(){
+  const a=document.getElementById('auth-screen'),b=document.getElementById('app-screen');
+  if(!state.user){a.classList.remove('hidden');b.classList.add('hidden');renderAuth();return}
+  a.classList.add('hidden');b.classList.remove('hidden');
+  renderSidebar();renderHeader();renderView();
+}
+
+function renderAuth(){
+  const hasUsers=state.data.users&&state.data.users.length>0;
+  if(!hasUsers)state.authMode='register';
+  const el=document.getElementById('auth-form');const mode=state.authMode;const isFirst=!hasUsers;
+  if(mode==='login'){
+    el.innerHTML=`<h2>Bienvenue sur ARCHIVIA</h2>
+      <p class="subtitle">Connectez-vous à votre espace documentaire.</p>
+      <form onsubmit="doLogin(event)">
+        <div class="form-group"><label class="form-label">Adresse email</label><div style="position:relative;"><span style="position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#667085;">${icon('mail',16)}</span><input class="form-input" type="email" name="email" required placeholder="votre@email.com" style="padding-left:40px;"></div></div>
+        <div class="form-group"><label class="form-label">Mot de passe</label><div class="password-wrap"><span style="position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#667085;z-index:1;">${icon('lock',16)}</span><input class="form-input" type="password" name="password" id="login-pwd" required placeholder="••••••••" style="padding-left:40px;"><button class="password-toggle" type="button" onclick="togglePwd('login-pwd')">${icon('eye',16)}</button></div></div>
+        <div class="checkbox-row"><label><input type="checkbox" name="remember" checked> Se souvenir de moi</label><a href="#" onclick="event.preventDefault();state.authMode='forgot';renderAuth();">Mot de passe oublié ?</a></div>
+        <button class="btn btn-primary btn-block" type="submit">${icon('logout',16)} Se connecter</button>
+      </form>
+      <p style="margin-top:20px;font-size:12.5px;text-align:center;color:#667085;">Vous n'avez pas de compte ? <a href="#" onclick="event.preventDefault();state.authMode='register';renderAuth();" style="color:#155EEF;font-weight:600;">Inscrivez-vous</a></p>`;
+  }else if(mode==='register'){
+    el.innerHTML=`<h2>${isFirst?'Créer votre compte':'Créer un compte'}</h2>
+      <p class="subtitle">${isFirst?'Première utilisation — vous serez administrateur.':'Inscrivez votre organisation.'}</p>
+      <form onsubmit="doRegister(event)">
+        <div class="form-group"><label class="form-label">Nom complet <span class="req">*</span></label><input class="form-input" name="fullName" required placeholder="Jean Dupont"></div>
+        <div class="form-row"><div class="form-group"><label class="form-label">Email <span class="req">*</span></label><input class="form-input" type="email" name="email" required placeholder="vous@org.com"></div><div class="form-group"><label class="form-label">Téléphone</label><input class="form-input" name="phone" placeholder="+33 6 12 34 56 78"></div></div>
+        <div class="form-group"><label class="form-label">Organisation <span class="req">*</span></label><input class="form-input" name="organization" required placeholder="Nom de votre entreprise"></div>
+        <div class="form-row"><div class="form-group"><label class="form-label">Mot de passe <span class="req">*</span></label><input class="form-input" type="password" name="password" required minlength="6" placeholder="6 caractères minimum"></div><div class="form-group"><label class="form-label">Confirmation <span class="req">*</span></label><input class="form-input" type="password" name="confirm" required minlength="6" placeholder="Confirmez"></div></div>
+        <button class="btn btn-primary btn-block" type="submit">Créer mon organisation</button>
+      </form>
+      ${!isFirst?'<p style="margin-top:20px;font-size:12.5px;text-align:center;color:#667085;">Déjà un compte ? <a href="#" onclick="event.preventDefault();state.authMode=\'login\';renderAuth();" style="color:#155EEF;font-weight:600;">Se connecter</a></p>':''}`;
+  }else{
+    el.innerHTML=`<h2>Réinitialisation</h2><p class="subtitle">Saisissez votre email pour recevoir un lien.</p>
+      <form onsubmit="event.preventDefault();toast('Contactez votre administrateur.','success');state.authMode='login';renderAuth();">
+        <div class="form-group"><label class="form-label">Adresse email</label><input class="form-input" type="email" required></div>
+        <button class="btn btn-primary btn-block" type="submit">Envoyer</button>
+      </form>
+      <p style="margin-top:20px;font-size:12.5px;text-align:center;color:#667085;"><a href="#" onclick="event.preventDefault();state.authMode='login';renderAuth();" style="color:#155EEF;font-weight:600;">← Retour</a></p>`;
+  }
+}
+function togglePwd(id){const e=document.getElementById(id);if(e)e.type=e.type==='password'?'text':'password'}
+
+const NAV=[
+  {id:'dashboard',label:'Tableau de bord',icon:'dashboard'},
+  {id:'documents',label:'Documents',icon:'documents'},
+  {id:'folders',label:'Mes dossiers',icon:'folder'},
+  {id:'categories',label:'Catégories',icon:'tag'},
+  {id:'services',label:'Services',icon:'service'},
+  {id:'archives',label:'Archives',icon:'archive'},
+  {id:'trash',label:'Corbeille',icon:'trash'},
+  {id:'users',label:'Utilisateurs',icon:'users'},
+  {id:'activity',label:"Journal d'activité",icon:'activity'},
+  {id:'reports',label:'Rapports',icon:'reports'},
+  {id:'settings',label:'Paramètres',icon:'settings'},
+];
+
+function renderSidebar(){
+  const brand=document.getElementById('sidebar-brand');
+  const logoHtml=state.org.logo?`<img src="${state.org.logo}" alt="Logo">`:'A';
+  brand.innerHTML=`<div class="sidebar-logo">${logoHtml}</div><div><div class="sidebar-title">ARCHIVIA</div><div class="sidebar-sub">GED & Archivage</div></div>`;
+  const nav=document.getElementById('sidebar-nav');
+  nav.innerHTML=NAV.map(item=>`<button class="nav-item ${state.view===item.id?'active':''}" onclick="navigate('${item.id}')">${icon(item.icon,16)}<span>${item.label}</span>${item.id==='trash'&&orgDeleted().length?`<span class="nav-badge">${orgDeleted().length}</span>`:''}${item.id==='documents'&&orgDocs().length?`<span class="nav-badge">${orgDocs().length}</span>`:''}</button>`).join('');
+  const u=state.user;const initials=(u.fullName||'?').split(' ').map(s=>s[0]).join('').slice(0,2).toUpperCase();
+  document.getElementById('sidebar-footer').innerHTML=`
+    <div class="sidebar-help" onclick="openHelp()">
+      <div class="sidebar-help-title">${icon('help',12)} Besoin d'aide ?</div>
+    </div>
+    <div class="sidebar-user">
+      <div class="user-avatar">${initials}</div>
+      <div class="user-info"><div class="user-name">${escapeHtml(u.fullName)}</div><div class="user-role">${roleLabel(u.role)}</div></div>
+    </div>`;
+}
+function roleLabel(r){return({super_admin:'Super Admin',admin:'Administrateur',archivist:'Archiviste',agent:'Agent',reader:'Lecteur'})[r]||r}
+
+function renderHeader(){
+  const titles={dashboard:'Tableau de bord',documents:'Documents',folders:'Mes dossiers',categories:'Catégories',services:'Services',archives:'Archives',trash:'Corbeille',users:'Utilisateurs',activity:"Journal d'activité",reports:'Rapports',settings:'Paramètres'};
+  document.getElementById('header-title').textContent=titles[state.view]||'Tableau de bord';
+  document.getElementById('header-breadcrumb').innerHTML=`<span>ARCHIVIA</span> ${icon('chevronRight',10)} <span>${titles[state.view]||''}</span>`;
+  const unread=state.data.notifications.filter(n=>n.orgId===currentOrgId()&&!n.read).length;
+  const initials=(state.user.fullName||'?').split(' ').map(s=>s[0]).join('').slice(0,2).toUpperCase();
+  document.getElementById('header-right').innerHTML=`
+    <button class="header-btn" onclick="openNotifications()" title="Notifications">${icon('bell',17)}${unread?`<span class="badge">${unread>9?'9+':unread}</span>`:''}</button>
+    <button class="header-btn" onclick="openHelp()" title="Aide">${icon('help',17)}</button>
+    <button class="header-user" onclick="openProfileMenu()">
+      <div class="user-avatar">${initials}</div>
+      <div class="user-info"><div class="user-name">${escapeHtml(state.user.fullName)}</div><div class="user-role">${roleLabel(state.user.role)}</div></div>
+      ${icon('chevronDown',12)}
+    </button>`;
+  const gs=document.getElementById('global-search');
+  if(gs&&!gs._bound){gs._bound=true;gs.addEventListener('input',e=>{state.globalSearch=e.target.value;if(state.view!=='documents'){state.view='documents';renderSidebar()}renderView()})}
+}
+function navigate(v){state.view=v;renderSidebar();renderView()}
+function renderView(){
+  const el=document.getElementById('app-content');
+  const map={dashboard:renderDashboard,documents:renderDocuments,folders:renderFolders,categories:renderCategories,services:renderServices,archives:renderArchives,trash:renderTrash,users:renderUsers,activity:renderActivity,reports:renderReports,settings:renderSettings};
+  const fn=map[state.view]||renderDashboard;
+  const result=fn();
+  if(result&&typeof result.then==='function')result.then(html=>{el.innerHTML=html});
+  else el.innerHTML=result;
+}
+
+function renderDashboard(){
+  const docs=orgDocs();
+  const isTrulyEmpty=docs.length===0&&orgCategories().length===0&&orgDepartments().length===0&&orgFolders().length===0;
+  const folders=orgFolders();const archived=docs.filter(d=>d.status==='archived');
+  const recent=docs.filter(d=>(Date.now()-new Date(d.createdAt).getTime())<30*864e5);
+  const pending=docs.filter(d=>!d.categoryId);const users=orgUsers();
+  const totalSize=docs.reduce((s,d)=>s+(d.size||0),0);
+  const months=[];for(let i=5;i>=0;i--){const d=new Date();d.setMonth(d.getMonth()-i);months.push({key:d.toISOString().slice(0,7),label:d.toLocaleDateString('fr-FR',{month:'short'})})}
+  const archivesByMonth=months.map(m=>({label:m.label,count:docs.filter(d=>d.createdAt.slice(0,7)===m.key).length}));
+  const maxMonth=Math.max(1,...archivesByMonth.map(m=>m.count));
+  const byCat=orgCategories().map(c=>({name:c.name,color:'#155EEF',count:docs.filter(d=>d.categoryId===c.id).length})).filter(c=>c.count>0).slice(0,6);
+  if(byCat.length){const colors=['#155EEF','#12B76A','#F79009','#7A5AF8','#F04438','#06AED4'];byCat.forEach((c,i)=>c.color=colors[i%colors.length])}
+  const totalCat=byCat.reduce((s,c)=>s+c.count,0);
+  const recentDocs=[...docs].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,5);
+  const recentActs=orgActivities().slice(0,5);
+  const storagePct=Math.min(100,Math.round(totalSize/(500*1024*1024)*100));
+
+  return `
+    <div class="welcome-hero">
+      <div class="welcome-hero-text">
+        <h2>Bienvenue sur ARCHIVIA</h2>
+        <p>Gérez, archivez et retrouvez vos documents en toute simplicité.</p>
+      </div>
+      <div class="welcome-hero-illustration">
+        <svg viewBox="0 0 220 120" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="wh-f1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7aa8ff"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
+            <linearGradient id="wh-f2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a8c4ff"/><stop offset="1" stop-color="#4a8aff"/></linearGradient>
+            <linearGradient id="wh-f3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d0dfff"/><stop offset="1" stop-color="#7aa8ff"/></linearGradient>
+          </defs>
+          <path d="M20 50 Q20 38 32 38 L70 38 L82 48 L165 48 Q177 48 177 60 L177 100 Q177 112 165 112 L32 112 Q20 112 20 100 Z" fill="url(#wh-f1)" opacity="0.9"/>
+          <path d="M40 60 Q40 50 50 50 L85 50 L95 58 L170 58 Q180 58 180 68 L180 102 Q180 112 170 112 L50 112 Q40 112 40 102 Z" fill="url(#wh-f2)"/>
+          <rect x="130" y="70" width="30" height="36" rx="3" fill="white" opacity="0.9"/>
+          <line x1="136" y1="80" x2="154" y2="80" stroke="#2563eb" stroke-width="1.5"/>
+          <line x1="136" y1="87" x2="154" y2="87" stroke="#2563eb" stroke-width="1.5"/>
+          <line x1="136" y1="94" x2="148" y2="94" stroke="#2563eb" stroke-width="1.5"/>
+          <circle cx="90" cy="85" r="18" fill="url(#wh-f3)" opacity="0.5"/>
+          <path d="M90 72 L102 76 L102 88 Q102 96 90 99 Q78 96 78 88 L78 76 Z" fill="white" opacity="0.95"/>
+          <circle cx="90" cy="86" r="3" fill="#12B76A"/>
+          <path d="M88 86 L89.5 87.5 L92 84" stroke="white" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-header"><div class="stat-icon blue">${icon('documents',16)}</div></div><div class="stat-value">${docs.length}</div><div class="stat-label">Documents</div></div>
+      <div class="stat-card"><div class="stat-header"><div class="stat-icon amber">${icon('folder',16)}</div></div><div class="stat-value">${folders.length}</div><div class="stat-label">Dossiers</div></div>
+      <div class="stat-card"><div class="stat-header"><div class="stat-icon green">${icon('archive',16)}</div></div><div class="stat-value">${archived.length}</div><div class="stat-label">Archivés</div></div>
+      <div class="stat-card"><div class="stat-header"><div class="stat-icon purple">${icon('users',16)}</div></div><div class="stat-value">${users.length}</div><div class="stat-label">Utilisateurs</div></div>
+      <div class="stat-card"><div class="stat-header"><div class="stat-icon blue">${icon('harddrive',16)}</div></div><div class="stat-value">${storagePct}%</div><div class="stat-label">Stockage utilisé</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card"><div class="card-header"><h3 class="card-title">Documents par mois</h3></div><div class="card-body"><div class="bar-chart">${archivesByMonth.map(m=>`<div class="bar-col"><div class="bar-value">${m.count}</div><div class="bar" style="height:${m.count/maxMonth*100}%;" title="${m.label}: ${m.count}"></div><div class="bar-label">${m.label}</div></div>`).join('')}</div></div></div>
+      <div class="card"><div class="card-header"><h3 class="card-title">Répartition par catégorie</h3></div><div class="card-body">${totalCat>0?renderDonut(byCat,totalCat):`<div class="empty" style="padding:24px"><div class="empty-icon" style="width:48px;height:48px">${icon('info',20)}</div><p style="font-size:12px;">Aucune donnée</p></div>`}</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">Derniers documents</h3><button class="btn btn-ghost btn-sm" onclick="navigate('documents')">Tout voir ${icon('arrowRight',12)}</button></div>
+        ${recentDocs.length?`<div class="table-wrap"><table class="table"><thead><tr><th>Titre</th><th>Catégorie</th><th>Date</th></tr></thead><tbody>${recentDocs.map(d=>`<tr><td><a href="#" onclick="event.preventDefault();openDocumentView('${d.id}')" style="color:#155EEF;text-decoration:none;font-weight:600;">${escapeHtml(d.title)}</a></td><td>${escapeHtml(catName(d.categoryId))}</td><td>${fmtDate(d.createdAt)}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty"><div class="empty-icon">${icon('documents',28)}</div><h3>Aucun document</h3><p>Importez votre premier document.</p></div>`}
+      </div>
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">Activités récentes</h3><button class="btn btn-ghost btn-sm" onclick="navigate('activity')">Journal ${icon('arrowRight',12)}</button></div>
+        <div class="card-body">${recentActs.length?recentActs.map(a=>`<div style="display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #F0F2F5;"><div class="stat-icon blue" style="width:32px;height:32px;flex-shrink:0;border-radius:8px;">${icon('activity',14)}</div><div style="flex:1;min-width:0;"><div style="font-size:12.5px;font-weight:500;margin-bottom:1px;">${escapeHtml(a.description)}</div><div style="font-size:10.5px;color:#667085;">${escapeHtml(userName(a.userId))} · ${timeAgo(a.at)}</div></div></div>`).join(''):`<div style="text-align:center;color:#667085;font-size:12px;padding:20px;">Aucune activité</div>`}</div>
+      </div>
+    </div>
+    ${pending.length>0?`<div class="card"><div class="card-body"><div class="alert"><div class="alert-icon">${icon('alert',14)}</div><div><strong>${pending.length} document(s) en attente de classement</strong><span>Ces documents ne sont pas rattachés à une catégorie.</span></div></div></div></div>`:''}`;
+}
+
+function renderDonut(data,total){
+  let cum=0;
+  const gradients=data.map(d=>{const start=(cum/total)*360;cum+=d.count;const end=(cum/total)*360;return `${d.color} ${start}deg ${end}deg`}).join(',');
+  return `<div class="donut-wrap"><div class="donut" style="background:conic-gradient(${gradients});"><div class="donut-hole"><div class="donut-total">${total}</div><div class="donut-label">total</div></div></div><div class="donut-legend">${data.map(d=>`<div class="donut-legend-item"><div class="donut-legend-dot" style="background:${d.color};"></div><span>${escapeHtml(d.name)}</span><span>${d.count}</span></div>`).join('')}</div></div>`;
+}
+
+function renderDocuments(){return renderDocsView(orgDocs(),'Documents','Tous les documents de votre organisation',false)}
+function renderArchives(){return renderDocsView(orgDocs().filter(d=>d.status==='archived'),'Archives','Documents archivés',true)}
+
+function fileExtBadge(name){
+  const ext=(name||'').split('.').pop().toLowerCase();
+  let cls='default',label='FILE';
+  if(ext==='pdf'){cls='pdf';label='PDF'}
+  else if(ext==='doc'||ext==='docx'){cls='docx';label='DOC'}
+  else if(ext==='xls'||ext==='xlsx'){cls='xlsx';label='XLS'}
+  else if(ext==='ppt'||ext==='pptx'){cls='pptx';label='PPT'}
+  else if(['png','jpg','jpeg','gif','bmp','webp','svg'].includes(ext)){cls='img';label='IMG'}
+  else label=ext.slice(0,3).toUpperCase()||'FILE';
+  return `<div class="file-icon ${cls}">${label}</div>`;
+}
+
+function renderDocsView(docs,title,subtitle,onlyArchived){
+  const cats=orgCategories(),deps=orgDepartments();const f=state.filters.docs;
+  const q=(state.globalSearch||f.q||'').toLowerCase();
+  const filtered=docs.filter(d=>{
+    if(q&&!((d.title||'').toLowerCase().includes(q)||(d.reference||'').toLowerCase().includes(q)||(d.fileName||'').toLowerCase().includes(q)||(d.keywords||'').toLowerCase().includes(q)))return false;
+    if(f.category&&d.categoryId!==f.category)return false;
+    if(f.department&&d.departmentId!==f.department)return false;
+    if(f.confidentiality&&d.confidentiality!==f.confidentiality)return false;
+    if(f.folder&&d.folderId!==f.folder)return false;
+    return true;
+  }).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  return `<div class="page-header"><div><h1 class="page-title">${title}</h1><p class="page-subtitle">${subtitle}</p></div><div class="page-actions"><button class="btn btn-secondary" onclick="exportListPDF()">${icon('printer',14)} Exporter PDF</button><button class="btn btn-primary" onclick="openUploadModal()">${icon('plus',14)} Nouveau document</button></div></div>
+    <div class="card">
+      <div class="filters"><input type="text" placeholder="Rechercher un document..." value="${escapeHtml(f.q||'')}" oninput="updateFilter('q',this.value)" style="flex:1;min-width:180px;">
+        <select onchange="updateFilter('category',this.value)"><option value="">Toutes catégories</option>${cats.map(c=>`<option value="${c.id}" ${f.category===c.id?'selected':''}>${escapeHtml(c.name)}</option>`).join('')}</select>
+        <select onchange="updateFilter('department',this.value)"><option value="">Tous services</option>${deps.map(d=>`<option value="${d.id}" ${f.department===d.id?'selected':''}>${escapeHtml(d.name)}</option>`).join('')}</select>
+        <button class="btn btn-ghost btn-sm" onclick="clearFilters()">${icon('x',12)} Effacer</button>
+      </div>
+      ${filtered.length===0?`<div class="empty"><div class="empty-icon">${icon('documents',32)}</div><h3>Aucun document</h3><p>Importez votre premier document pour démarrer.</p><button class="btn btn-primary" onclick="openUploadModal()">${icon('upload',14)} Importer</button></div>`:`<div class="table-wrap"><table class="table"><thead><tr><th>Nom du document</th><th>Catégorie</th><th>Service</th><th>Date</th><th>Statut</th><th style="text-align:right;">Actions</th></tr></thead><tbody>${filtered.map(d=>`<tr>
+        <td><div class="file-icon-cell">${fileExtBadge(d.fileName)}<div><a href="#" onclick="event.preventDefault();openDocumentView('${d.id}')" style="color:#101828;text-decoration:none;font-weight:600;font-size:12.5px;">${escapeHtml(d.title)}</a>${d.reference?`<div style="font-size:10.5px;color:#667085;">${escapeHtml(d.reference)}</div>`:''}</div></div></td>
+        <td style="font-size:12px;">${escapeHtml(catName(d.categoryId))}</td>
+        <td style="font-size:12px;">${escapeHtml(depName(d.departmentId))}</td>
+        <td style="font-size:12px;white-space:nowrap;">${fmtDate(d.createdAt)}</td>
+        <td>${statusBadge(d.status)}</td>
+        <td class="actions-cell">
+          <button class="icon-btn primary" title="Consulter" onclick="openDocumentView('${d.id}')">${icon('eye',14)}</button>
+          <button class="icon-btn" title="Télécharger" onclick="downloadDoc('${d.id}')">${icon('download',14)}</button>
+          <button class="icon-btn" title="Exporter PDF" onclick="exportDocPDF('${d.id}')">${icon('printer',14)}</button>
+          <button class="icon-btn" title="Modifier" onclick="openEditModal('${d.id}')">${icon('edit',14)}</button>
+          <button class="icon-btn danger" title="Supprimer" onclick="confirmDeleteDoc('${d.id}')">${icon('trash',14)}</button>
+        </td></tr>`).join('')}</tbody></table></div>`}
+    </div>`;
+}
+function updateFilter(k,v){state.filters.docs[k]=v;renderView()}
+function clearFilters(){state.filters.docs={};state.globalSearch='';renderView()}
+
+function renderFolders(){
+  const folders=orgFolders();const roots=folders.filter(f=>!f.parentId);
+  const palette=['blue','amber','green','purple','red'];
+  return `<div class="page-header"><div><h1 class="page-title">Mes dossiers</h1><p class="page-subtitle">Organisez vos documents par dossiers.</p></div><div class="page-actions"><button class="btn btn-primary" onclick="openFolderModal(null)">${icon('plus',14)} Nouveau dossier</button></div></div>
+    ${roots.length===0?`<div class="card"><div class="empty"><div class="empty-icon">${icon('folder',32)}</div><h3>Aucun dossier</h3><p>Créez votre premier dossier pour organiser vos documents.</p><button class="btn btn-primary" onclick="openFolderModal(null)">${icon('plus',14)} Créer un dossier</button></div></div>`:`
+    <div class="folders-grid">${roots.map((f,i)=>renderFolderCard(f,folders,palette[i%palette.length])).join('')}</div>`}`;
+}
+function renderFolderCard(folder,all,paletteColor){
+  const children=all.filter(f=>f.parentId===folder.id);
+  const cnt=orgDocs().filter(d=>d.folderId===folder.id).length;
+  return `<div class="folder-card" onclick="filterByFolder('${folder.id}')">
+    <div class="folder-card-icon ${paletteColor}">${icon('folder',24)}</div>
+    <div class="folder-card-name">${escapeHtml(folder.name)}</div>
+    <div class="folder-card-count">${cnt} document${cnt>1?'s':''}</div>
+    <button class="folder-card-menu" onclick="event.stopPropagation();openFolderMenu('${folder.id}')">${icon('chevronDown',14)}</button>
+  </div>`;
+}
+function openFolderMenu(id){
+  const f=state.data.folders.find(x=>x.id===id);if(!f)return;
+  openModal(`<div class="modal-header"><h3 class="modal-title">${escapeHtml(f.name)}</h3><button class="icon-btn" onclick="closeModal()">${icon('x',16)}</button></div>
+    <div class="modal-body">
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button class="btn btn-secondary btn-block" onclick="closeModal();openFolderModal('${id}')">${icon('plus',14)} Ajouter un sous-dossier</button>
+        <button class="btn btn-danger btn-block" onclick="closeModal();confirmDeleteFolder('${id}')">${icon('trash',14)} Supprimer le dossier</button>
+      </div>
+    </div>`);
+}
+function filterByFolder(id){state.filters.docs={...state.filters.docs,folder:id};state.view='documents';renderSidebar();renderView()}
+
+function renderCategories(){
+  const cats=orgCategories();
+  return `<div class="page-header"><div><h1 class="page-title">Catégories</h1><p class="page-subtitle">Gérez les catégories documentaires.</p></div><div class="page-actions"><button class="btn btn-primary" onclick="openCategoryModal()">${icon('plus',14)} Nouvelle catégorie</button></div></div>
+    <div class="card">${cats.length===0?`<div class="empty"><div class="empty-icon">${icon('tag',32)}</div><h3>Aucune catégorie</h3><p>Créez vos catégories pour classer vos documents.</p><button class="btn btn-primary" onclick="openCategoryModal()">${icon('plus',14)} Créer</button></div>`:`<div class="table-wrap"><table class="table"><thead><tr><th>Nom</th><th>Documents</th><th>Date</th><th style="text-align:right;">Actions</th></tr></thead><tbody>${cats.map(c=>{const cnt=orgDocs().filter(d=>d.categoryId===c.id).length;return `<tr><td><div style="display:flex;align-items:center;gap:10px;"><div class="stat-icon blue" style="width:30px;height:30px;border-radius:7px;">${icon('tag',13)}</div><strong>${escapeHtml(c.name)}</strong></div></td><td><span class="badge-pill blue">${cnt}</span></td><td style="font-size:12px;">${fmtDate(c.createdAt)}</td><td class="actions-cell"><button class="icon-btn" onclick="openCategoryModal('${c.id}')">${icon('edit',14)}</button><button class="icon-btn danger" onclick="confirmDeleteCategory('${c.id}')">${icon('trash',14)}</button></td></tr>`}).join('')}</tbody></table></div>`}</div>`;
+}
+
+function renderServices(){
+  const deps=orgDepartments();
+  const palette=['blue','green','purple','amber','red'];
+  return `<div class="page-header"><div><h1 class="page-title">Gestion des services</h1><p class="page-subtitle">Organisez les services de votre organisation.</p></div><div class="page-actions"><button class="btn btn-primary" onclick="openDepartmentModal()">${icon('plus',14)} Nouveau service</button></div></div>
+    ${deps.length===0?`<div class="card"><div class="empty"><div class="empty-icon">${icon('service',32)}</div><h3>Aucun service</h3><p>Créez vos services pour organiser vos documents.</p><button class="btn btn-primary" onclick="openDepartmentModal()">${icon('plus',14)} Créer</button></div></div>`:`
+    <div class="services-grid">${deps.map((d,i)=>{
+      const uc=orgUsers().filter(u=>u.departmentId===d.id).length;
+      const dc=orgDocs().filter(doc=>doc.departmentId===d.id).length;
+      const col=palette[i%palette.length];
+      return `<div class="service-card">
+        <div class="service-card-icon ${col==='blue'?'blue':col==='green'?'green':col==='purple'?'purple':col==='amber'?'amber':'red'}" style="background:var(--${col==='blue'?'blue':col==='green'?'green':col==='purple'?'purple':col==='amber'?'amber':'red'}-soft);color:var(--${col==='blue'?'blue':col==='green'?'green':col==='purple'?'purple':col==='amber'?'amber':'red'})">${icon('service',22)}</div>
+        <div class="service-card-name">${escapeHtml(d.name)}</div>
+        <div class="service-card-stats">
+          <div class="service-stat">${icon('users',12)} <strong>${uc}</strong> utilisateur${uc>1?'s':''}</div>
+          <div class="service-stat">${icon('documents',12)} <strong>${dc}</strong> document${dc>1?'s':''}</div>
+        </div>
+        <button class="service-card-menu" onclick="event.stopPropagation();openDepartmentMenu('${d.id}')">${icon('chevronDown',14)}</button>
+      </div>`;
+    }).join('')}</div>`}`;
+}
+function openDepartmentMenu(id){
+  const d=state.data.departments.find(x=>x.id===id);if(!d)return;
+  openModal(`<div class="modal-header"><h3 class="modal-title">${escapeHtml(d.name)}</h3><button class="icon-btn" onclick="closeModal()">${icon('x',16)}</button></div>
+    <div class="modal-body">
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button class="btn btn-secondary btn-block" onclick="closeModal();openDepartmentModal('${id}')">${icon('edit',14)} Modifier</button>
+        <button class="btn btn-danger btn-block" onclick="closeModal();confirmDeleteDepartment('${id}')">${icon('trash',14)} Supprimer</button>
+      </div>
+    </div>`);
+}
+
+function renderTrash(){
+  const del=orgDeleted();
+  return `<div class="page-header"><div><h1 class="page-title">Corbeille</h1><p class="page-subtitle">${del.length} document(s) supprimé(s)</p></div></div>
+    ${del.length===0?`<div class="card"><div class="empty"><div class="empty-icon">${icon('trash',32)}</div><h3>Corbeille vide</h3><p>Les documents supprimés apparaîtront ici.</p></div></div>`:`<div class="card"><div class="table-wrap"><table class="table"><thead><tr><th>Titre</th><th>Référence</th><th>Supprimé par</th><th>Date</th><th style="text-align:right;">Actions</th></tr></thead><tbody>${del.map(d=>`<tr><td><div class="file-icon-cell">${fileExtBadge(d.fileName)}<strong>${escapeHtml(d.title)}</strong></div></td><td style="font-size:12px;">${escapeHtml(d.reference||'—')}</td><td style="font-size:12px;">${escapeHtml(userName(d.deletedBy))}</td><td style="font-size:12px;">${fmtDateTime(d.deletedAt)}</td><td class="actions-cell"><button class="icon-btn primary" title="Restaurer" onclick="restoreDoc('${d.id}')">${icon('restore',14)}</button><button class="icon-btn danger" title="Supprimer" onclick="permanentDelete('${d.id}')">${icon('trash',14)}</button></td></tr>`).join('')}</tbody></table></div></div>`}`;
+}
+
+function renderUsers(){
+  const users=orgUsers();
+  return `<div class="page-header"><div><h1 class="page-title">Gestion des utilisateurs</h1><p class="page-subtitle">Gérez les comptes et les droits d'accès.</p></div><div class="page-actions"><button class="btn btn-primary" onclick="openUserModal()">${icon('plus',14)} Ajouter un utilisateur</button></div></div>
+    <div class="card"><div class="table-wrap"><table class="table"><thead><tr><th>Utilisateur</th><th>Email</th><th>Service</th><th>Statut</th><th style="text-align:right;">Actions</th></tr></thead><tbody>${users.map(u=>{
+      const initials=(u.fullName||'?').split(' ').map(s=>s[0]).join('').slice(0,2).toUpperCase();
+      return `<tr><td><div class="user-cell"><div class="user-avatar">${initials}</div><div><div style="font-weight:600;font-size:12.5px;">${escapeHtml(u.fullName)}</div><div style="font-size:10.5px;color:#667085;">${roleLabel(u.role)}</div></div></div></td><td style="font-size:12px;">${escapeHtml(u.email)}</td><td style="font-size:12px;">${escapeHtml(depName(u.departmentId))}</td><td>${u.active?'<span class="badge-pill green">Actif</span>':'<span class="badge-pill red">Désactivé</span>'}</td><td class="actions-cell"><button class="icon-btn" onclick="openUserModal('${u.id}')">${icon('edit',14)}</button>${u.id!==state.user.id?`<button class="icon-btn danger" onclick="confirmDeleteUser('${u.id}')">${icon('trash',14)}</button>`:''}</td></tr>`;
+    }).join('')}</tbody></table></div></div>`;
+}
+
+function renderActivity(){
+  const acts=orgActivities();
+  return `<div class="page-header"><div><h1 class="page-title">Journal d'activité</h1><p class="page-subtitle">${acts.length} entrée(s)</p></div></div>
+    <div class="card">${acts.length===0?`<div class="empty"><div class="empty-icon">${icon('activity',32)}</div><h3>Aucune activité</h3><p>Les actions réalisées apparaîtront ici.</p></div>`:`<div class="table-wrap"><table class="table"><thead><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Description</th></tr></thead><tbody>${acts.map(a=>`<tr><td style="font-size:12px;white-space:nowrap;">${fmtDateTime(a.at)}</td><td style="font-size:12px;">${escapeHtml(userName(a.userId))}</td><td><span class="badge-pill gray">${escapeHtml(a.action)}</span></td><td style="font-size:12px;">${escapeHtml(a.description)}</td></tr>`).join('')}</tbody></table></div>`}</div>`;
+}
+
+function renderReports(){
+  const docs=orgDocs(),cats=orgCategories(),deps=orgDepartments();
+  return `<div class="page-header"><div><h1 class="page-title">Rapports & exports</h1><p class="page-subtitle">Analyse de votre activité documentaire.</p></div><div class="page-actions"><button class="btn btn-secondary" onclick="exportListCSV()">${icon('download',14)} Export CSV</button><button class="btn btn-primary" onclick="exportListPDF()">${icon('printer',14)} Exporter en PDF</button></div></div>
+    <div class="grid-2">
+      <div class="card"><div class="card-header"><h3 class="card-title">Documents par catégorie</h3></div><div class="card-body">${cats.length===0?'<p style="color:#667085;text-align:center;padding:20px;font-size:12px;">Aucune catégorie.</p>':cats.map(c=>{const cnt=docs.filter(d=>d.categoryId===c.id).length;return `<div class="cat-row"><div class="cat-name">${escapeHtml(c.name)}</div><div class="cat-bar-wrap"><div class="cat-bar" style="width:${docs.length?cnt/docs.length*100:0}%"></div></div><div class="cat-count">${cnt}</div></div>`}).join('')}</div></div>
+      <div class="card"><div class="card-header"><h3 class="card-title">Documents par service</h3></div><div class="card-body">${deps.length===0?'<p style="color:#667085;text-align:center;padding:20px;font-size:12px;">Aucun service.</p>':deps.map(d=>{const cnt=docs.filter(doc=>doc.departmentId===d.id).length;return `<div class="cat-row"><div class="cat-name">${escapeHtml(d.name)}</div><div class="cat-bar-wrap"><div class="cat-bar" style="width:${docs.length?cnt/docs.length*100:0}%;background:linear-gradient(90deg,#12B76A,#3ecf8e);"></div></div><div class="cat-count">${cnt}</div></div>`}).join('')}</div></div>
+    </div>
+    <div class="card"><div class="card-header"><h3 class="card-title">Synthèse</h3></div><div class="card-body"><div class="grid-3">
+      <div><div class="stat-label">Total documents</div><div class="stat-value">${docs.length}</div></div>
+      <div><div class="stat-label">Archivés</div><div class="stat-value">${docs.filter(d=>d.status==='archived').length}</div></div>
+      <div><div class="stat-label">En attente</div><div class="stat-value">${docs.filter(d=>!d.categoryId).length}</div></div>
+      <div><div class="stat-label">Volume total</div><div class="stat-value" style="font-size:20px;">${fmtBytes(totalStorageUsed())}</div></div>
+      <div><div class="stat-label">Utilisateurs</div><div class="stat-value">${orgUsers().length}</div></div>
+      <div><div class="stat-label">Activités</div><div class="stat-value">${orgActivities().length}</div></div>
+    </div></div></div>`;
+}
+
+async function renderSettings(){
+  const s=state.data.settings;const est=await FileDB.usage();
+  const quotaHtml=est.quota>0?`<div class="progress" style="margin-top:8px;"><div class="progress-bar ${est.usage/est.quota>0.8?'red':est.usage/est.quota>0.6?'amber':'green'}" style="width:${Math.min(100,(est.usage/est.quota)*100)}%"></div></div><div style="font-size:11.5px;color:#667085;margin-top:5px;">${fmtBytes(est.usage)} utilisés sur ${fmtBytes(est.quota)}</div>`:`<div style="font-size:11.5px;color:#667085;">Estimation non disponible</div>`;
+  const org=state.org;
+  const tabs=[
+    {id:'general',label:'Général',icon:'settings'},
+    {id:'security',label:'Sécurité',icon:'shield'},
+    {id:'notifications',label:'Notifications',icon:'bell2'},
+    {id:'storage',label:'Sauvegarde',icon:'database'},
+    {id:'appearance',label:'Apparence',icon:'palette'},
+  ];
+  const active=state.settingsTab||'general';
+  let panelHTML='';
+  if(active==='general'){
+    panelHTML=`
+      <div class="settings-section">
+        <div class="settings-section-title">Informations de l'organisation</div>
+        <div class="settings-section-desc">Renseignez les informations de votre entreprise pour vos exports et documents officiels.</div>
+        <form onsubmit="saveOrgInfo(event)">
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Nom de l'organisation</label><input class="form-input" name="name" value="${escapeHtml(org.name||'')}" placeholder="Mon Entreprise" required></div>
+            <div class="form-group"><label class="form-label">Logo</label>
+              <div class="logo-upload" style="padding:10px;">
+                <div class="logo-preview" id="logo-preview">${org.logo?`<img src="${org.logo}" alt="Logo">`:'A'}</div>
+                <div style="flex:1;min-width:0;">
+                  <input type="file" id="logo-file" accept="image/*" style="display:none" onchange="handleLogoUpload(event)">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('logo-file').click()" style="width:100%;">${icon('upload',12)} Télécharger</button>
+                  ${org.logo?`<button type="button" class="btn btn-ghost btn-sm" onclick="removeLogo()" style="width:100%;margin-top:4px;font-size:11px;">Retirer</button>`:''}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="form-group"><label class="form-label">Description</label><textarea class="form-textarea" name="mainService" placeholder="Gestion documentaire professionnelle">${escapeHtml(org.mainService||'')}</textarea></div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">${icon('phone',11)} Téléphone</label><input class="form-input" name="phone" value="${escapeHtml(org.phone||'')}" placeholder="+33 1 23 45 67 89"></div>
+            <div class="form-group"><label class="form-label">${icon('mail',11)} Email</label><input class="form-input" type="email" name="email" value="${escapeHtml(org.email||'')}" placeholder="contact@entreprise.com"></div>
+          </div>
+          <div class="form-group"><label class="form-label">${icon('mapPin',11)} Adresse</label><input class="form-input" name="address" value="${escapeHtml(org.address||'')}" placeholder="1 rue de la République, 75001 Paris"></div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Nom de l'agent</label><input class="form-input" name="agentName" value="${escapeHtml(org.agentName||'')}" placeholder="Jean Dupont"></div>
+            <div class="form-group"><label class="form-label">Fonction</label><input class="form-input" name="agentRole" value="${escapeHtml(org.agentRole||'')}" placeholder="Administrateur GED"></div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px;">
+            <button class="btn btn-secondary" type="button" onclick="renderView()">Annuler</button>
+            <button class="btn btn-primary" type="submit">${icon('save',14)} Enregistrer</button>
+          </div>
+        </form>
+      </div>`;
+  }else if(active==='security'){
+    panelHTML=`
+      <div class="settings-section">
+        <div class="settings-section-title">Sécurité & sessions</div>
+        <div class="settings-section-desc">Paramètres de sécurité de votre espace documentaire.</div>
+        <div class="alert success" style="margin-bottom:16px;"><div class="alert-icon">${icon('shield',14)}</div><div><strong>Stockage local sécurisé</strong><span>Les mots de passe sont hachés en SHA-256. Les données restent sur votre appareil.</span></div></div>
+        <button class="btn btn-danger" onclick="logout()">${icon('logout',14)} Se déconnecter</button>
+      </div>`;
+  }else if(active==='notifications'){
+    panelHTML=`
+      <div class="settings-section">
+        <div class="settings-section-title">Notifications</div>
+        <div class="settings-section-desc">Gérez vos préférences de notifications.</div>
+        <label style="display:flex;align-items:center;gap:10px;padding:12px;background:#F9FAFB;border-radius:9px;cursor:pointer;margin-bottom:8px;"><input type="checkbox" checked style="width:16px;height:16px;accent-color:#155EEF;"><span style="font-size:13px;font-weight:500;">Nouveau document ajouté</span></label>
+        <label style="display:flex;align-items:center;gap:10px;padding:12px;background:#F9FAFB;border-radius:9px;cursor:pointer;margin-bottom:8px;"><input type="checkbox" checked style="width:16px;height:16px;accent-color:#155EEF;"><span style="font-size:13px;font-weight:500;">Document déplacé</span></label>
+        <label style="display:flex;align-items:center;gap:10px;padding:12px;background:#F9FAFB;border-radius:9px;cursor:pointer;"><input type="checkbox" checked style="width:16px;height:16px;accent-color:#155EEF;"><span style="font-size:13px;font-weight:500;">Document en attente de classement</span></label>
+      </div>`;
+  }else if(active==='storage'){
+    panelHTML=`
+      <div class="settings-section">
+        <div class="settings-section-title">Stockage & fichiers</div>
+        <div class="settings-section-desc">Les fichiers sont stockés dans IndexedDB. Les métadonnées dans localStorage.</div>
+        <div class="alert success" style="margin-bottom:16px;"><div class="alert-icon">${icon('harddrive',14)}</div><div><strong>Utilisation IndexedDB</strong>${quotaHtml}</div></div>
+        <form onsubmit="saveStorageSettings(event)">
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Taille max. par fichier (Mo)</label><input class="form-input" type="number" name="maxFileSizeMB" min="1" max="2000" value="${s.maxFileSizeMB}"></div>
+            <div class="form-group"><label class="form-label">Conservation corbeille (jours)</label><input class="form-input" type="number" name="retentionDays" min="1" max="365" value="${s.retentionDays}"></div>
+          </div>
+          <div class="form-group"><label class="form-label">Types autorisés</label><input class="form-input" name="allowedTypes" value="${s.allowedTypes.join(', ')}"><div class="form-hint">Séparez par virgule.</div></div>
+          <div style="display:flex;justify-content:flex-end;"><button class="btn btn-primary" type="submit">${icon('save',14)} Enregistrer</button></div>
+        </form>
+      </div>`;
+  }else{
+    panelHTML=`
+      <div class="settings-section">
+        <div class="settings-section-title">Apparence</div>
+        <div class="settings-section-desc">Personnalisez l'apparence de votre espace.</div>
+        <div class="alert info"><div class="alert-icon">${icon('info',14)}</div><div><strong>Thème clair activé</strong><span>L'interface est optimisée pour une utilisation professionnelle prolongée.</span></div></div>
+      </div>`;
+  }
+  return `<div class="page-header"><div><h1 class="page-title">Paramètres</h1><p class="page-subtitle">Configurez votre application selon vos besoins.</p></div></div>
+    <div class="settings-layout">
+      <div class="settings-tabs">${tabs.map(t=>`<button class="settings-tab ${active===t.id?'active':''}" onclick="switchSettingsTab('${t.id}')">${icon(t.icon,16)} ${t.label}</button>`).join('')}</div>
+      <div class="settings-panel">${panelHTML}</div>
+    </div>`;
+}
+function switchSettingsTab(t){state.settingsTab=t;renderView()}
+
+function catName(id){if(!id)return '—';const c=state.data.categories.find(x=>x.id===id);return c?c.name:'—'}
+function depName(id){if(!id)return '—';const d=state.data.departments.find(x=>x.id===id);return d?d.name:'—'}
+function userName(id){if(!id)return 'Système';const u=state.data.users.find(x=>x.id===id);return u?u.fullName:'Utilisateur'}
+function confBadge(c){const m={public:{l:'Public',c:'green'},internal:{l:'Interne',c:'blue'},confidential:{l:'Confidentiel',c:'amber'},'top-secret':{l:'Très confidentiel',c:'red'}};const x=m[c]||{l:c||'—',c:'gray'};return `<span class="badge-pill ${x.c}">${x.l}</span>`}
+function statusBadge(s){const m={draft:{l:'Brouillon',c:'gray'},classified:{l:'Classé',c:'blue'},archived:{l:'Archivé',c:'green'},pending:{l:'En attente',c:'amber'}};const x=m[s]||{l:s||'Classé',c:'blue'};return `<span class="badge-pill ${x.c}">${x.l}</span>`}
+
+function openModal(html,cls=''){document.getElementById('modal-root').innerHTML=`<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal ${cls}">${html}</div></div>`}
+function closeModal(){document.getElementById('modal-root').innerHTML=''}
+
+let uploadTempFile=null;
+function openUploadModal(){
+  uploadTempFile=null;
+  const cats=orgCategories(),deps=orgDepartments(),folders=orgFolders();const noCats=cats.length===0;
+  openModal(`<div class="modal-header"><h3 class="modal-title">Importer un document</h3><button class="icon-btn" onclick="closeModal()">${icon('x',16)}</button></div>
+    <div class="modal-body">
+      ${noCats?`<div class="alert info"><div class="alert-icon">${icon('info',14)}</div><div><strong>Aucune catégorie</strong><span>Vous pouvez importer sans catégorie, ou <a href="#" onclick="event.preventDefault();closeModal();navigate('categories');" style="color:#155EEF;font-weight:600;">créer une catégorie</a>.</span></div></div>`:''}
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="handleDrop(event)">
+        ${icon('upload',32)}<p>Glissez un fichier ou cliquez</p><span>Tous formats · Max ${state.data.settings.maxFileSizeMB} Mo</span>
+        <input type="file" id="file-input" style="display:none" onchange="handleFileSelect(event)">
+      </div>
+      <div id="file-selected" style="display:none;margin-top:14px;padding:12px;background:#F5F7FA;border-radius:9px;font-size:12.5px;"></div>
+      <div id="upload-progress" style="display:none;margin-top:12px;"><div class="progress"><div class="progress-bar" id="upload-bar" style="width:0%"></div></div><div style="font-size:11.5px;color:#667085;margin-top:5px;" id="upload-status">Préparation…</div></div>
+      <form id="upload-form" onsubmit="submitUpload(event)" style="margin-top:18px;">
+        <div class="form-group"><label class="form-label">Titre <span class="req">*</span></label><input class="form-input" name="title" required placeholder="Titre du document"></div>
+        <div class="form-row"><div class="form-group"><label class="form-label">Référence</label><input class="form-input" name="reference" placeholder="REF-2026-001"></div><div class="form-group"><label class="form-label">Type</label><input class="form-input" name="type" placeholder="Contrat, Facture..."></div></div>
+        <div class="form-row"><div class="form-group"><label class="form-label">Catégorie</label><select class="form-select" name="categoryId"><option value="">— Non classé —</option>${cats.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')}</select></div><div class="form-group"><label class="form-label">Service</label><select class="form-select" name="departmentId"><option value="">—</option>${deps.map(d=>`<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('')}</select></div></div>
+        <div class="form-row"><div class="form-group"><label class="form-label">Dossier</label><select class="form-select" name="folderId"><option value="">— Racine —</option>${folders.map(f=>`<option value="${f.id}">${escapeHtml(f.name)}</option>`).join('')}</select></div><div class="form-group"><label class="form-label">Confidentialité</label><select class="form-select" name="confidentiality"><option value="public">Public</option><option value="internal" selected>Interne</option><option value="confidential">Confidentiel</option><option value="top-secret">Très confidentiel</option></select></div></div>
+        <div class="form-group"><label class="form-label">Mots-clés</label><input class="form-input" name="keywords" placeholder="séparés, par, virgules"></div>
+        <div class="form-group"><label class="form-label">Description</label><textarea class="form-textarea" name="description"></textarea></div>
+        <div class="modal-footer" style="padding:0;border:none;margin-top:18px;"><button class="btn btn-secondary" type="button" onclick="closeModal()">Annuler</button><button class="btn btn-primary" type="submit" id="upload-submit-btn">${icon('upload',14)} Importer</button></div>
+      </form>
+    </div>`,'lg');
+}
+
+function handleDrop(e){e.preventDefault();const dz=document.getElementById('dropzone');if(dz)dz.classList.remove('dragover');const f=e.dataTransfer.files[0];if(f)selectFile(f)}
+function handleFileSelect(e){const f=e.target.files[0];if(f)selectFile(f)}
+function selectFile(file){
+  const maxB=state.data.settings.maxFileSizeMB*1024*1024;
+  if(file.size>maxB)return toast(`Fichier trop volumineux (max ${state.data.settings.maxFileSizeMB} Mo).`,'error');
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(!state.data.settings.allowedTypes.includes(ext))return toast(`Format .${ext} non autorisé.`,'error');
+  uploadTempFile=file;
+  const dz=document.getElementById('dropzone');
+  if(dz){dz.classList.add('has-file');dz.innerHTML=`${icon('check',32)}<p>${escapeHtml(file.name)}</p><span>${fmtBytes(file.size)}</span>`}
+  const sel=document.getElementById('file-selected');
+  if(sel){sel.style.display='block';sel.innerHTML=`<strong>${escapeHtml(file.name)}</strong> — ${fmtBytes(file.size)}`}
+  const form=document.getElementById('upload-form');
+  if(form&&!form.title.value)form.title.value=file.name.replace(/\.[^.]+$/,'');
+}
+async function submitUpload(e){
+  e.preventDefault();
+  if(!uploadTempFile)return toast('Veuillez sélectionner un fichier.','error');
+  const f=e.target;const btn=document.getElementById('upload-submit-btn');
+  const bar=document.getElementById('upload-bar');const status=document.getElementById('upload-status');
+  const prog=document.getElementById('upload-progress');
+  if(btn){btn.disabled=true;btn.classList.add('btn-loading')}
+  if(prog)prog.style.display='block';if(bar)bar.style.width='30%';
+  if(status)status.textContent='Enregistrement…';
+  const id=uuid(),now=new Date().toISOString();
+  try{await FileDB.put(id,uploadTempFile);if(bar)bar.style.width='80%'}
+  catch(err){if(btn){btn.disabled=false;btn.classList.remove('btn-loading')}return toast('Erreur : '+err.message,'error')}
+  const doc={id,orgId:currentOrgId(),title:f.title.value.trim()||uploadTempFile.name,fileName:uploadTempFile.name,fileType:uploadTempFile.type,size:uploadTempFile.size,description:f.description.value.trim(),reference:f.reference.value.trim(),documentType:f.type.value.trim(),categoryId:f.categoryId.value||null,departmentId:f.departmentId.value||null,folderId:f.folderId.value||null,documentDate:now,createdAt:now,updatedAt:now,author:state.user.fullName,confidentiality:f.confidentiality.value,keywords:f.keywords.value.trim(),uploadedBy:state.user.id,status:f.categoryId.value?'classified':'pending'};
+  state.data.documents.push(doc);
+  logActivity('upload',`Import de "${doc.title}"`,state.user.id,doc.id);
+  pushNotification(`Nouveau document : ${doc.title}`,'document');
+  saveDB();if(bar)bar.style.width='100%';
+  setTimeout(()=>{closeModal();uploadTempFile=null;toast('Document importé avec succès.','success');render()},350);
+}
+
+async function openDocumentView(id){
+  const d=state.data.documents.find(x=>x.id===id);if(!d)return;
+  logActivity('view',`Consultation de "${d.title}"`,state.user.id,d.id);saveDB();
+  let preview=`<div style="color:#667085;font-size:12px;">Chargement…</div>`;
+  try{const blob=await FileDB.get(d.id);
+    if(blob){if(d.fileType&&d.fileType.startsWith('image/'))preview=`<img src="${URL.createObjectURL(blob)}" alt="">`;
+      else if(d.fileType==='application/pdf'||d.fileName.endsWith('.pdf'))preview=`<iframe src="${URL.createObjectURL(blob)}"></iframe>`;
+      else preview=`<div style="text-align:center;"><div class="empty-icon">${icon('fileText',28)}</div><p style="color:#667085;font-size:12px;">Aperçu non disponible</p><button class="btn btn-primary btn-sm" onclick="downloadDoc('${d.id}')" style="margin-top:8px;">${icon('download',12)} Télécharger</button></div>`}
+  }catch(err){preview=`<div class="alert error"><div class="alert-icon">${icon('alert',14)}</div><div><strong>Erreur</strong></div></div>`}
+  const ext=(d.fileName||'').split('.').pop().toLowerCase();
+  openModal(`<div class="modal-header"><h3 class="modal-title">${escapeHtml(d.title)}</h3><button class="icon-btn" onclick="closeModal()">${icon('x',16)}</button></div>
+    <div class="preview-layout">
+      <div class="preview-main">${preview}</div>
+      <div class="preview-sidebar">
+        <h4>Informations</h4>
+        <div class="preview-field"><div class="preview-field-label">Catégorie</div><div class="preview-field-value">${escapeHtml(catName(d.categoryId))}</div></div>
+        <div class="preview-field"><div class="preview-field-label">Service</div><div class="preview-field-value">${escapeHtml(depName(d.departmentId))}</div></div>
+        <div class="preview-field"><div class="preview-field-label">Auteur</div><div class="preview-field-value">${escapeHtml(d.author||'—')}</div></div>
+        <div class="preview-field"><div class="preview-field-label">Date</div><div class="preview-field-value">${fmtDate(d.createdAt)}</div></div>
+        <div class="preview-field"><div class="preview-field-label">Confidentialité</div><div class="preview-field-value">${confBadge(d.confidentiality)}</div></div>
+        <div class="preview-field"><div class="preview-field-label">Statut</div><div class="preview-field-value">${statusBadge(d.status)}</div></div>
+        <div class="preview-field"><div class="preview-field-label">Taille</div><div class="preview-field-value">${fmtBytes(d.size)}</div></div>
+        <div class="preview-field"><div class="preview-field-label">Format</div><div class="preview-field-value">${ext.toUpperCase()}</div></div>
+        ${d.keywords?`<div class="preview-field"><div class="preview-field-label">Mots-clés</div><div class="preview-field-value">${escapeHtml(d.keywords)}</div></div>`:''}
+        ${d.description?`<div class="preview-field"><div class="preview-field-label">Description</div><div class="preview-field-value" style="font-weight:400;font-size:12px;">${escapeHtml(d.description)}</div></div>`:''}
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Fermer</button>
+      <button class="btn btn-secondary" onclick="downloadDoc('${d.id}')">${icon('download',14)} Original</button>
+      <button class="btn btn-primary" onclick="exportDocPDF('${d.id}')">${icon('printer',14)} PDF</button>
+      ${ext==='docx'?`<button class="btn btn-success" onclick="exportDocDOCX('${d.id}')">${icon('documents',14)} DOCX</button>`:''}
+      <button class="btn btn-primary" onclick="closeModal();openEditModal('${d.id}')">${icon('edit',14)} Modifier</button>
+    </div>`,'lg');
+}
+
+async function downloadDoc(id){
+  const d=state.data.documents.find(x=>x.id===id);if(!d)return;
+  try{const blob=await FileDB.get(id);if(!blob)return toast('Fichier introuvable.','error');
+    const url=URL.createObjectURL(blob);const a=document.createElement('a');
+    a.href=url;a.download=d.fileName||d.title;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    logActivity('download',`Téléchargement de "${d.title}"`,state.user.id,d.id);saveDB();
+    toast('Téléchargement démarré.','success');
+  }catch(err){toast('Erreur : '+err.message,'error')}
+}
+
+async function exportDocPDF(id){
+  const d=state.data.documents.find(x=>x.id===id);if(!d)return;
+  const blob=await FileDB.get(id);if(!blob)return toast('Fichier introuvable.','error');
+  const ext=(d.fileName||'').split('.').pop().toLowerCase();
+  const w=window.open('','_blank');if(!w)return toast('Autorisez les popups.','error');
+  const headerHTML=`<header style="padding:24px 32px 18px;border-bottom:2px solid #155EEF;margin-bottom:24px;"><h1 style="margin:0 0 6px;font-size:20px;color:#0B1730;">${escapeHtml(d.title)}</h1><p style="margin:0;color:#667085;font-size:12px;line-height:1.6;">${d.reference?`<strong>Réf :</strong> ${escapeHtml(d.reference)} · `:''}<strong>Catégorie :</strong> ${escapeHtml(catName(d.categoryId))} · <strong>Date :</strong> ${fmtDate(d.createdAt)} · <strong>Format :</strong> ${ext.toUpperCase()}</p>${state.org.agentName?`<p style="margin:4px 0 0;color:#667085;font-size:11px;">${escapeHtml(state.org.agentName)}${state.org.agentRole?' · '+escapeHtml(state.org.agentRole):''}</p>`:''}</header>`;
+  const footerHTML=`<footer style="position:fixed;bottom:0;left:0;right:0;padding:8px 32px;font-size:9px;color:#98a2b3;border-top:1px solid #E4E7EC;display:flex;justify-content:space-between;background:#fff;"><span>${escapeHtml(state.org.name)} — ARCHIVIA</span><span>${fmtDateTime(new Date().toISOString())}</span></footer>`;
+  const baseHTML=(content)=>`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${escapeHtml(d.title)}</title><style>*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;margin:0;padding:0;color:#101828;line-height:1.6;font-size:12.5px;}@media print{@page{margin:12mm 16mm;}body{padding-bottom:50px;}img{max-width:100%;}}pre{white-space:pre-wrap;font-family:monospace;font-size:11px;background:#F9FAFB;padding:12px;border-radius:6px;}.content{padding:0 32px 40px;max-width:900px;margin:0 auto;}h2{font-size:14px;color:#155EEF;margin:16px 0 8px;}.meta{background:#F5F7FA;padding:12px;border-radius:8px;margin:16px 0;font-size:11px;}</style></head><body>${headerHTML}<main class="content">${content}</main>${footerHTML}</body></html>`;
+  if(d.fileType&&d.fileType.startsWith('image/')){
+    const url=URL.createObjectURL(blob);
+    w.document.write(baseHTML(`<div style="text-align:center;padding:16px 0;"><img src="${url}" onload="setTimeout(()=>{window.print();},400);"></div>`));
+  }else if(ext==='pdf'||d.fileType==='application/pdf'){
+    const url=URL.createObjectURL(blob);
+    w.document.write(baseHTML(`<p style="color:#667085;font-size:12px;">Aperçu PDF ci-dessous.</p><iframe src="${url}" style="width:100%;height:75vh;border:1px solid #E4E7EC;border-radius:6px;" onload="setTimeout(()=>{try{window.print();}catch(e){}},800);"></iframe>`));
+  }else if(ext==='docx'||ext==='doc'){
+    if(window.mammoth){
+      try{const arrayBuffer=await blob.arrayBuffer();const result=await window.mammoth.convertToHtml({arrayBuffer});
+        w.document.write(baseHTML(`<div class="meta"><strong>Fichier :</strong> ${escapeHtml(d.fileName)}</div><h2>Contenu</h2><div style="line-height:1.7;">${result.value||'<p style="color:#667085;">Document vide.</p>'}</div><script>setTimeout(()=>{window.print();},500);<\/script>`));
+      }catch(err){w.document.write(baseHTML(`<div class="meta"><h2>Erreur</h2><p>${escapeHtml(err.message)}</p></div>`))}
+    }else{w.document.write(baseHTML(`<div class="meta"><h2>Conversion indisponible</h2><p>mammoth.js non chargé.</p></div>`))}
+  }else if(ext==='txt'||ext==='md'||d.fileType==='text/plain'||ext==='csv'){
+    const text=await blob.text();
+    w.document.write(baseHTML(`<h2>Contenu</h2><pre>${escapeHtml(text)}</pre><script>setTimeout(()=>{window.print();},300);<\/script>`));
+  }else{w.document.write(baseHTML(`<div class="meta"><h2>Aperçu PDF non disponible</h2><p>Ce format (${ext.toUpperCase()}) ne peut être prévisualisé. Téléchargez l'original.</p></div>`))}
+  w.document.close();
+  logActivity('export_pdf',`Export PDF de "${d.title}"`,state.user.id,d.id);saveDB();
+}
+function exportDocDOCX(id){const d=state.data.documents.find(x=>x.id===id);if(!d)return;const ext=(d.fileName||'').split('.').pop().toLowerCase();if(ext!=='docx')return toast('L\'export DOCX est réservé aux fichiers DOCX.','warning');downloadDoc(id);toast('Fichier DOCX téléchargé.','success')}
+
+function exportListPDF(){
+  const docs=orgDocs();if(docs.length===0)return toast('Aucun document.','warning');
+  const w=window.open('','_blank');if(!w)return toast('Autorisez les popups.','error');
+  const rows=docs.map(d=>`<tr><td>${escapeHtml(d.title)}</td><td>${escapeHtml(d.reference||'—')}</td><td>${escapeHtml(catName(d.categoryId))}</td><td>${escapeHtml(depName(d.departmentId))}</td><td>${fmtDate(d.createdAt)}</td></tr>`).join('');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Liste des documents</title><style>*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:24px;color:#101828;}@media print{@page{margin:12mm;}}h1{color:#0B1730;margin:0 0 4px;font-size:20px;}.subtitle{color:#667085;margin-bottom:20px;font-size:12px;}table{width:100%;border-collapse:collapse;font-size:11px;}th{background:#155EEF;color:#fff;padding:9px 10px;text-align:left;font-weight:600;font-size:10px;text-transform:uppercase;}td{padding:9px 10px;border-bottom:1px solid #E4E7EC;}tr:nth-child(even) td{background:#F9FAFB;}</style></head><body><h1>${escapeHtml(state.org.name)}</h1><p class="subtitle">Liste des documents · ${docs.length} document(s) · ${fmtDateTime(new Date().toISOString())}</p><table><thead><tr><th>Titre</th><th>Référence</th><th>Catégorie</th><th>Service</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table><script>setTimeout(()=>window.print(),400);<\/script></body></html>`);
+  w.document.close();
+}
+
+function exportListCSV(){
+  const docs=orgDocs();if(docs.length===0)return toast('Aucun document.','warning');
+  const rows=[['Titre','Référence','Catégorie','Service','Type','Confidentialité','Statut','Date','Taille','Auteur'],...docs.map(d=>[d.title,d.reference||'',catName(d.categoryId),depName(d.departmentId),d.documentType||'',d.confidentiality,d.status,fmtDate(d.createdAt),d.size||0,d.author||''])];
+  const csv=rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');
+  a.href=url;a.download=`archivia_documents_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast('Export CSV généré.','success');
+}
+
+function openEditModal(id){
+  const d=state.data.documents.find(x=>x.id===id);if(!d)return;
+  const cats=orgCategories(),deps=orgDepartments(),folders=orgFolders();
+  openModal(`<div class="modal-header"><h3 class="modal-title">Modifier · ${escapeHtml(d.title)}</h3><button class="icon-btn" onclick="closeModal()">${icon('x',16)}</button></div>
+    <div class="modal-body">
+      <form onsubmit="submitEdit(event,'${d.id}')">
+        <div class="form-group"><label class="form-label">Titre</label><input class="form-input" name="title" value="${escapeHtml(d.title)}" required></div>
+        <div class="form-row"><div class="form-group"><label class="form-label">Référence</label><input class="form-input" name="reference" value="${escapeHtml(d.reference||'')}"></div><div class="form-group"><label class="form-label">Type</label><input class="form-input" name="documentType" value="${escapeHtml(d.documentType||'')}"></div></div>
+        <div class="form-row"><div class="form-group"><label class="form-label">Catégorie</label><select class="form-select" name="categoryId"><option value="">— Non classé —</option>${cats.map(c=>`<option value="${c.id}" ${d.categoryId===c.id?'selected':''}>${escapeHtml(c.name)}</option>`).join('')}</select></div><div class="form-group"><label class="form-label">Service</label><select class="form-select" name="departmentId"><option value="">—</option>${deps.map(dep=>`<option value="${dep.id}" ${d.departmentId===dep.id?'selected':''}>${escapeHtml(dep.name)}</option>`).join('')}</select></div></div>
+        <div class="form-row"><div class="form-group"><label class="form-label">Dossier</label><select class="form-select" name="folderId"><option value="">— Racine —</option>${folders.map(f=>`<option value="${f.id}" ${d.folderId===f.id?'selected':''}>${escapeHtml(f.name)}</option>`).join('')}</select></div><div class="form-group"><label class="form-label">Confidentialité</label><select class="form-select" name="confidentiality"><option value="public" ${d.confidentiality==='public'?'selected':''}>Public</option><option value="internal" ${d.confidentiality==='internal'?'selected':''}>Interne</option><option value="confidential" ${d.confidentiality==='confidential'?'selected':''}>Confidentiel</option><option value="top-secret" ${d.confidentiality==='top-secret'?'selected':''}>Très confidentiel</option></select></div></div>
+        <div class="form-row"><div class="form-group"><label class="form-label">Statut</label><select class="form-select" name="status"><option value="pending" ${d.status==='pending'?'selected':''}>En attente</option><option value="classified" ${d.status==='classified'?'selected':''}>Classé</option><option value="archived" ${d.status==='archived'?'selected':''}>Archivé</option></select></div><div class="form-group"><label class="form-label">Mots-clés</label><input class="form-input" name="keywords" value="${escapeHtml(d.keywords||'')}"></div></div>
+        <div class="form-group"><label class="form-label">Description</label><textarea class="form-textarea" name="description">${escapeHtml(d.description||'')}</textarea></div>
+        <div class="modal-footer" style="padding:0;border:none;margin-top:18px;"><button class="btn btn-secondary" type="button" onclick="closeModal()">Annuler</button><button class="btn btn-primary" type="submit">${icon('save',14)} Enregistrer</button></div>
+      </form>
+    </div>`,'lg');
+}
+function submitEdit(e,id){
+  e.preventDefault();const d=state.data.documents.find(x=>x.id===id);if(!d)return;
+  const f=e.target;
+  d.title=f.title.value.trim();d.reference=f.reference.value.trim();d.documentType=f.documentType.value.trim();
+  d.categoryId=f.categoryId.value||null;d.departmentId=f.departmentId.value||null;d.folderId=f.folderId.value||null;
+  d.confidentiality=f.confidentiality.value;d.status=f.status.value;
+  d.keywords=f.keywords.value.trim();d.description=f.description.value.trim();
+  d.updatedAt=new Date().toISOString();
+  logActivity('edit',`Modification de "${d.title}"`,state.user.id,d.id);
+  saveDB();closeModal();toast('Document mis à jour.','success');render();
+}
+
+function confirmDeleteDoc(id){const d=state.data.documents.find(x=>x.id===id);if(!d)return;openModal(`<div class="modal-header"><h3 class="modal-title">Supprimer ?</h3><button class="icon-btn" onclick="closeModal()">${icon('x',16)}</button></div><div class="modal-body"><p style="font-size:13px;">Le document <strong>${escapeHtml(d.title)}</strong> sera déplacé dans la corbeille.</p></div><div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-danger" onclick="deleteDoc('${id}')">${icon('trash',14)} Supprimer</button></div>`)}
+function deleteDoc(id){const i=state.data.documents.findIndex(x=>x.id===id);if(i<0)return;const d=state.data.documents[i];state.data.documents.splice(i,1);state.data.deleted.unshift({...d,deletedAt:new Date().toISOString(),deletedBy:state.user.id});logActivity('delete',`Suppression de "${d.title}"`,state.user.id,d.id);saveDB();closeModal();toast('Document dans la corbeille.','success');render()}
+function restoreDoc(id){const i=state.data.deleted.findIndex(x=>x.id===id);if(i<0)return;const d=state.data.deleted[i];const{deletedAt,deletedBy,...rest}=d;state.data.documents.push(rest);state.data.deleted.splice(i,1);logActivity('restore',`Restauration de "${d.title}"`,state.user.id,d.id);saveDB();toast('Document restauré.','success');render()}
+function permanentDelete(id){const d=state.data.deleted.find(x=>x.id===id);if(!d)return;openModal(`<div class="modal-header"><h3 class="modal-title">Suppression définitive</h3><button class="icon-btn" onclick="closeModal()">${icon('x',16)}</button></div><div class="modal-body"><p style="font-size:13px;"><strong>Action irréversible.</strong> Le document <strong>${escapeHtml(d.title)}</strong> et son fichier seront supprimés.</p></div><div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-danger" onclick="doPermanentDelete('${id}')">Supprimer définitivement</button></div>`)}
+async function doPermanentDelete(id){const i=state.data.deleted.findIndex(x=>x.id===id);if(i<0)return;const d=state.data.deleted[i];try{await FileDB.delete(d.id)}catch(err){}state.data.deleted.splice(i,1);logActivity('permanent_delete',`Suppression définitive de "${d.title}"`,state.user.id);saveDB();closeModal();toast('Document supprimé.','success');render()}
+
+function openFolderModal(parentId){openModal(`<div class="modal-header"><h3 class="modal-title">${parentId?'Sous-dossier':'Nouveau dossier'}</h3><button class="icon-btn" onclick="closeModal()">${icon('x',16)}</button></div><form onsubmit="submitFolder(event,'${parentId||''}')"><div class="modal-body"><div class="form-group"><label class="form-label">Nom</label><input class="form-input" name="name" required placeholder="Nom du dossier"></div></div><div class="modal-footer"><button class="btn btn-secondary" type="button" onclick="closeModal()">Annuler</button><button class="btn btn-primary" type="submit">${icon('plus',14)} Créer</button></div></form>`)}
+function submitFolder(e,parentId){e.preventDefault();const name=e.target.name.value.trim();if(!name)return;state.data.folders.push({id:uuid(),orgId:currentOrgId(),parentId:parentId||null,name,createdAt:new Date().toISOString()});logActivity('folder_create',`Création dossier "${name}"`,state.user.id);saveDB();closeModal();toast('Dossier créé.','success');render()}
+function confirmDeleteFolder(id){const f=state.data.folders.find(x=>x.id===id);if(!f)return;const cc=state.data.folders.filter(c=>c.parentId===id).length;const dc=orgDocs().filter(d=>d.folderId===id).length;if(cc||dc)return toast('Ce dossier contient des éléments.','error');openModal(`<div class="modal-header"><h3 class="modal-title">Supprimer ?</h3><button class="icon-btn" onclick="closeModal()">${icon('x',16)}</button></div><div class="modal-body"><p style="font-size:13px;">Le dossier <strong>${escapeHtml(f.name)}</strong> sera supprimé.</p></div><div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-danger" onclick="doDeleteFolder('${id}')">Supprimer</button></div>`)}
+function doDeleteFolder(id){state.data.folders=state.data.folders.filter(x=>x.id!==id);saveDB();closeModal();toast('Dossier supprimé.','success');render()}
+
+function openCategoryModal(id){const c=id?state.data.categories.find(x=>x.id===id):null;openModal(`<div class="modal-header"><h3 class="modal-title">${c?'Modifier':'Nouvelle'} catégorie</h3><button class="icon-btn" onclick="closeModal()">${icon('x',16)}</button></div><form onsubmit="submitCategory(event,'${id||''}')"><div class="modal-body"><div class="form-group"><label class="form-label">Nom</label><input class="form-input" name="name" value="${c?escapeHtml(c.name):''}" required></div></div><div class="modal-footer"><button class="btn btn-secondary" type="button" onclick="closeModal()">Annuler</button><button class="btn btn-primary" type="submit">${icon('save',14)} Enregistrer</button></div></form>`)}
+function submitCategory(e,id){e.preventDefault();const name=e.target.name.value.trim();if(!name)return;if(id){const c=state.data.categories.find(x=>x.id===id);if(c)c.name=name}else state.data.categories.push({id:uuid(),orgId:currentOrgId(),name,createdAt:new Date().toISOString()});saveDB();closeModal();toast('Enregistré.','success');render()}
+function confirmDeleteCategory(id){const cnt=orgDocs().filter(d=>d.categoryId===id).length;if(cnt>0)return toast('Des documents utilisent cette catégorie.','error');if(!confirm('Supprimer ?'))return;state.data.categories=state.data.categories.filter(x=>x.id!==id);saveDB();toast('Catégorie supprimée.','success');render()}
+
+function openDepartmentModal(id){const d=id?state.data.departments.find(x=>x.id===id):null;openModal(`<div class="modal-header"><h3 class="modal-title">${d?'Modifier':'Nouveau'} service</h3><button class="icon-btn" onclick="closeModal()">${icon('x',16)}</button></div><form onsubmit="submitDepartment(event,'${id||''}')"><div class="modal-body"><div class="form-group"><label class="form-label">Nom</label><input class="form-input" name="name" value="${d?escapeHtml(d.name):''}" required></div></div><div class="modal-footer"><button class="btn btn-secondary" type="button" onclick="closeModal()">Annuler</button><button class="btn btn-primary" type="submit">${icon('save',14)} Enregistrer</button></div></form>`)}
+function submitDepartment(e,id){e.preventDefault();const name=e.target.name.value.trim();if(!name)return;if(id){const d=state.data.departments.find(x=>x.id===id);if(d)d.name=name}else state.data.departments.push({id:uuid(),orgId:currentOrgId(),name,createdAt:new Date().toISOString()});saveDB();closeModal();toast('Enregistré.','success');render()}
+function confirmDeleteDepartment(id){const cnt=orgDocs().filter(d=>d.departmentId===id).length;if(cnt>0)return toast('Des documents utilisent ce service.','error');if(!confirm('Supprimer ?'))return;state.data.departments=state.data.departments.filter(x=>x.id!==id);saveDB();toast('Service supprimé.','success');render()}
+
+function openUserModal(id){
+  const u=id?state.data.users.find(x=>x.id===id):null;const deps=orgDepartments();
+  openModal(`<div class="modal-header"><h3 class="modal-title">${u?'Modifier':'Ajouter'} un utilisateur</h3><button class="icon-btn" onclick="closeModal()">${icon('x',16)}</button></div>
+    <form onsubmit="submitUser(event,'${id||''}')">
+      <div class="modal-body">
+        <div class="form-group"><label class="form-label">Nom complet</label><input class="form-input" name="fullName" value="${u?escapeHtml(u.fullName):''}" required></div>
+        <div class="form-group"><label class="form-label">Email</label><input class="form-input" type="email" name="email" value="${u?escapeHtml(u.email):''}" required ${u?'readonly':''}></div>
+        ${!u?`<div class="form-group"><label class="form-label">Mot de passe</label><input class="form-input" type="password" name="password" minlength="6" required></div>`:''}
+        <div class="form-row"><div class="form-group"><label class="form-label">Rôle</label><select class="form-select" name="role"><option value="admin" ${u&&u.role==='admin'?'selected':''}>Administrateur</option><option value="archivist" ${u&&u.role==='archivist'?'selected':''}>Archiviste</option><option value="agent" ${u&&u.role==='agent'?'selected':''}>Agent</option><option value="reader" ${u&&u.role==='reader'?'selected':''}>Lecteur</option></select></div><div class="form-group"><label class="form-label">Service</label><select class="form-select" name="departmentId"><option value="">—</option>${deps.map(d=>`<option value="${d.id}" ${u&&u.departmentId===d.id?'selected':''}>${escapeHtml(d.name)}</option>`).join('')}</select></div></div>
+        ${u?`<div class="form-group"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;"><input type="checkbox" name="active" ${u.active?'checked':''}> Compte actif</label></div>`:''}
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" type="button" onclick="closeModal()">Annuler</button><button class="btn btn-primary" type="submit">${icon('save',14)} Enregistrer</button></div>
+    </form>`);
+}
+async function submitUser(e,id){
+  e.preventDefault();const f=e.target;
+  if(id){const u=state.data.users.find(x=>x.id===id);if(!u)return;u.fullName=f.fullName.value.trim();u.role=f.role.value;u.departmentId=f.departmentId.value||null;if(f.active)u.active=f.active.checked}
+  else{const email=f.email.value.trim().toLowerCase();if(state.data.users.some(x=>x.email===email))return toast('Email déjà utilisé.','error');state.data.users.push({id:uuid(),orgId:currentOrgId(),fullName:f.fullName.value.trim(),email,password:await hashPassword(f.password.value),phone:'',role:f.role.value,departmentId:f.departmentId.value||null,active:true,createdAt:new Date().toISOString()})}
+  saveDB();closeModal();toast('Utilisateur enregistré.','success');render();
+}
+function confirmDeleteUser(id){const u=state.data.users.find(x=>x.id===id);if(!u)return;if(!confirm(`Supprimer ${u.fullName} ?`))return;state.data.users=state.data.users.filter(x=>x.id!==id);saveDB();toast('Utilisateur supprimé.','success');render()}
+
+function pushNotification(msg,type){state.data.notifications.unshift({id:uuid(),orgId:currentOrgId(),userId:state.user.id,message:msg,type,read:false,createdAt:new Date().toISOString()})}
+function openNotifications(){
+  const notifs=state.data.notifications.filter(n=>n.orgId===currentOrgId());
+  openModal(`<div class="modal-header"><h3 class="modal-title">Notifications</h3><button class="icon-btn" onclick="closeModal()">${icon('x',16)}</button></div>
+    <div class="modal-body">${notifs.length===0?`<div class="empty"><div class="empty-icon">${icon('bell',28)}</div><h3>Aucune notification</h3></div>`:notifs.map(n=>`<div style="display:flex;gap:12px;padding:12px;border-bottom:1px solid #F0F2F5;${n.read?'opacity:.6;':''}"><div class="stat-icon blue" style="width:32px;height:32px;flex-shrink:0;">${icon('bell',14)}</div><div style="flex:1;"><div style="font-size:12.5px;font-weight:500;">${escapeHtml(n.message)}</div><div style="font-size:10.5px;color:#667085;margin-top:1px;">${timeAgo(n.createdAt)}</div></div></div>`).join('')}</div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="markAllRead()">Tout lu</button><button class="btn btn-primary" onclick="closeModal()">Fermer</button></div>`);
+}
+function markAllRead(){state.data.notifications.forEach(n=>{if(n.orgId===currentOrgId())n.read=true});saveDB();closeModal();renderHeader();toast('Notifications lues.','success')}
+
+function openHelp(){
+  openModal(`<div class="modal-header"><h3 class="modal-title">Aide ARCHIVIA</h3><button class="icon-btn" onclick="closeModal()">${icon('x',16)}</button></div>
+    <div class="modal-body" style="font-size:12.5px;color:#344054;">
+      <h4 style="margin-bottom:8px;color:#155EEF;font-size:13px;">Démarrage rapide</h4>
+      <ol style="padding-left:18px;margin-bottom:16px;line-height:1.9;"><li><strong>Créez vos catégories</strong></li><li><strong>Créez vos services</strong></li><li><strong>Créez vos dossiers</strong></li><li><strong>Importez vos documents</strong></li></ol>
+      <h4 style="margin-bottom:8px;color:#155EEF;font-size:13px;">Stockage</h4>
+      <p style="margin-bottom:14px;">Fichiers : <strong>IndexedDB</strong>. Métadonnées : <strong>localStorage</strong>. Aucune donnée ne quitte votre appareil.</p>
+      <div class="alert"><div class="alert-icon">${icon('alert',14)}</div><div><strong>Sauvegardez régulièrement</strong><span>Vider le cache = perte de données.</span></div></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-primary" onclick="closeModal()">Fermer</button></div>`);
+}
+function openProfileMenu(){
+  openModal(`<div class="modal-header"><h3 class="modal-title">Mon profil</h3><button class="icon-btn" onclick="closeModal()">${icon('x',16)}</button></div>
+    <div class="modal-body" style="font-size:12.5px;">
+      <div style="display:flex;gap:14px;align-items:center;padding:14px;background:#F5F7FA;border-radius:10px;margin-bottom:14px;"><div class="user-avatar" style="width:48px;height:48px;font-size:16px;">${(state.user.fullName||'?').split(' ').map(s=>s[0]).join('').slice(0,2).toUpperCase()}</div><div><div style="font-weight:700;font-size:14px;">${escapeHtml(state.user.fullName)}</div><div style="color:#667085;font-size:11px;">${roleLabel(state.user.role)}</div></div></div>
+      <div style="margin-bottom:8px;"><div class="stat-label">Email</div><div style="font-weight:600;">${escapeHtml(state.user.email)}</div></div>
+      <div><div class="stat-label">Organisation</div><div style="font-weight:600;">${escapeHtml(state.org.name)}</div></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-danger" onclick="logout()">${icon('logout',14)} Déconnexion</button><button class="btn btn-secondary" onclick="closeModal()">Fermer</button></div>`);
+}
+
+function saveOrgInfo(e){
+  e.preventDefault();const f=e.target;
+  state.org.name=f.name.value.trim();state.org.mainService=f.mainService.value.trim();
+  state.org.phone=f.phone.value.trim();state.org.email=f.email.value.trim();state.org.address=f.address.value.trim();
+  state.org.agentName=f.agentName.value.trim();state.org.agentRole=f.agentRole.value.trim();
+  const org=state.data.organizations.find(o=>o.id===state.org.id);if(org)Object.assign(org,state.org);
+  logActivity('org_edit','Modification des informations de l\'organisation',state.user.id);
+  saveDB();toast('Informations enregistrées.','success');render();
+}
+function saveStorageSettings(e){e.preventDefault();const f=e.target;state.data.settings.maxFileSizeMB=parseInt(f.maxFileSizeMB.value,10)||200;state.data.settings.retentionDays=parseInt(f.retentionDays.value,10)||30;state.data.settings.allowedTypes=f.allowedTypes.value.split(',').map(s=>s.trim().toLowerCase().replace(/^\./,'')).filter(Boolean);saveDB();toast('Paramètres enregistrés.','success')}
+function handleLogoUpload(e){const file=e.target.files[0];if(!file)return;if(!file.type.startsWith('image/'))return toast('Sélectionnez une image.','error');if(file.size>500*1024)return toast('Logo max 500 Ko.','error');const reader=new FileReader();reader.onload=(ev)=>{state.org.logo=ev.target.result;const org=state.data.organizations.find(o=>o.id===state.org.id);if(org)org.logo=ev.target.result;saveDB();const prev=document.getElementById('logo-preview');if(prev)prev.innerHTML=`<img src="${ev.target.result}" alt="Logo">`;renderSidebar();toast('Logo mis à jour.','success')};reader.readAsDataURL(file)}
+function removeLogo(){state.org.logo='';const org=state.data.organizations.find(o=>o.id===state.org.id);if(org)org.logo='';saveDB();const prev=document.getElementById('logo-preview');if(prev)prev.innerHTML='A';renderSidebar();toast('Logo retiré.','success')}
+
+async function init(){
+  await FileDB.init();
+  let db=loadDB();
+  if(!db)db=seedDB();
+  state.data=db;
+  state.data.organizations.forEach(o=>{if(!o.mainService)o.mainService='';if(!o.agentName)o.agentName='';if(!o.agentRole)o.agentRole='';if(!o.logo)o.logo=''});
+  if(!state.data.settings.allowedTypes||state.data.settings.allowedTypes.length<10)state.data.settings.allowedTypes=[...ALL_FORMATS];
+  const now=Date.now();const retention=(state.data.settings.retentionDays||30)*864e5;
+  state.data.deleted=state.data.deleted.filter(d=>(now-new Date(d.deletedAt).getTime())<retention);
+  restoreSession();saveDB();render();
+}
+
+Object.assign(window,{
+  navigate,doLogin,doRegister,logout,togglePwd,
+  openUploadModal,openDocumentView,openEditModal,openFolderModal,openFolderMenu,
+  openCategoryModal,openDepartmentModal,openDepartmentMenu,openUserModal,closeModal,
+  updateFilter,clearFilters,filterByFolder,
+  confirmDeleteDoc,deleteDoc,restoreDoc,permanentDelete,doPermanentDelete,downloadDoc,
+  exportDocPDF,exportDocDOCX,exportListPDF,exportListCSV,
+  submitUpload,submitEdit,submitFolder,confirmDeleteFolder,doDeleteFolder,
+  submitCategory,confirmDeleteCategory,submitDepartment,confirmDeleteDepartment,
+  submitUser,confirmDeleteUser,handleDrop,handleFileSelect,
+  openNotifications,markAllRead,openHelp,openProfileMenu,
+  saveOrgInfo,saveStorageSettings,handleLogoUpload,removeLogo,switchSettingsTab,
+});
+
+window.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>
